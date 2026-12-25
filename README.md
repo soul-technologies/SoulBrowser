@@ -44,3 +44,12 @@ CI signs the release APK with the repository's keystore secrets; a `v*` tag publ
 ## Credits
 
 AHMED ADEL · Soul Technologies
+
+## Licence
+
+SoulBrowser is free software under the GNU General Public License, version 3. The full text is in
+`LICENSE`.
+
+It includes [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor), also GPLv3, which
+resolves the streams for the built-in YouTube search and player. Its licence and credit are shown in
+the app's About screen.
