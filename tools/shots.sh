@@ -23,7 +23,7 @@ adb shell am start -a android.intent.action.VIEW -d "soulbrowser://diagnostics" 
 sleep 90
 adb exec-out screencap -p > "$OUT"/02-selfcheck.png
 adb logcat -d > "$OUT"/logcat.txt || true
-grep -E "(DETECTOR|LIVE) " "$OUT"/logcat.txt | tail -5 || true
+grep -E "(DETECTOR|LIVE|YOUTUBE|YTREQ|DESUGAR) " "$OUT"/logcat.txt | tail -20 || true
 
 failed=0
 if grep -q 'DETECTOR bait=false' "$OUT"/logcat.txt; then
