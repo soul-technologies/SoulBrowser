@@ -40,6 +40,9 @@ if grep -q 'LIVE popup=popup' "$OUT"/logcat.txt; then
 fi
 echo "=== app errors and kills from this run ==="
 grep -iE 'AndroidRuntime|FATAL EXCEPTION|lowmemorykiller|am_kill|Force finishing|Killing|Process.*soulbrowser.*died|chromium|Render process' "$OUT"/logcat.txt | tail -50 || true
+echo "=== the stack around any webview exception ==="
+grep -A60 'shouldInterceptRequestFromNative' "$OUT"/logcat.txt | head -80 || true
+
 echo "=== what the app itself logged ==="
 grep -E 'SoulBrowser|chromium' "$OUT"/logcat.txt | tail -40 || true
 
