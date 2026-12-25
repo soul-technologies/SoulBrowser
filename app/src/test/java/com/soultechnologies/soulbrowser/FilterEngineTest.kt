@@ -60,6 +60,13 @@ class FilterEngineTest {
     }
 
     @Test
+    fun pathRuleAppliesOnThePageOwnHost() {
+        // YouTube's ad endpoints live on youtube.com itself, so a path rule must win there.
+        assertTrue(engine.shouldBlock("https://shop.example.com/track/pixel.gif", "https://shop.example.com/"))
+        assertFalse(engine.shouldBlock("https://shop.example.com/products/1", "https://shop.example.com/"))
+    }
+
+    @Test
     fun normalRequestsPass() {
         assertFalse(engine.shouldBlock("https://example.com/style.css", "https://example.com/"))
         assertFalse(engine.shouldBlock("https://fonts.example.org/x.woff2", "https://example.com/"))
