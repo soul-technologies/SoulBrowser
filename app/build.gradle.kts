@@ -54,9 +54,9 @@ dependencies {
 
     // The YouTube mode: streams resolved by NewPipe Extractor (GPLv3) and played by Media3.
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
-    implementation("androidx.media3:media3-exoplayer:1.11.2")
-    implementation("androidx.media3:media3-ui:1.11.2")
-    implementation("androidx.media3:media3-session:1.11.2")
+    implementation("androidx.media3:media3-exoplayer:1.9.0")
+    implementation("androidx.media3:media3-ui:1.9.0")
+    implementation("androidx.media3:media3-session:1.9.0")
 
     testImplementation("junit:junit:4.13.2")
 }
