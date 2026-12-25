@@ -20,6 +20,7 @@ import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
 import com.soultechnologies.soulbrowser.player.PlayerService
 import com.soultechnologies.soulbrowser.youtube.YoutubeApi
+import com.soultechnologies.soulbrowser.youtube.YtDownloader
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 import com.soultechnologies.soulbrowser.web.YouTube
 import com.soultechnologies.soulbrowser.web.BlockStats
@@ -318,29 +319,41 @@ class DiagnosticsActivity : AppCompatActivity() {
      */
     private fun runYoutubeCheck() {
         Thread {
-            val result = YoutubeApi.search("test")
-            runOnUiThread {
-                when (result) {
-                    is YoutubeApi.Result.Ok -> {
-                        val count = result.value.size
-                        Log.i(TAG, "YOUTUBE results=$count")
-                        addResult(YOUTUBE_LABEL, count.toString(), count > 0)
-                        val first = result.value.firstOrNull()
-                        if (first == null) {
-                            Log.i(TAG, "YOUTUBE playable=false reason=no-results")
-                        } else {
-                            val resolved = YoutubeApi.resolve(first.url)
-                            val playable = resolved is YoutubeApi.Result.Ok &&
-                                (resolved.value.videoUrl != null || resolved.value.videoOnlyUrl != null)
-                            Log.i(TAG, "YOUTUBE playable=$playable")
-                            addResult(YOUTUBE_PLAY_LABEL, if (playable) getString(R.string.diag_ok) else getString(R.string.diag_fail), playable)
+            // Ask the downloader to leave a trail: if this goes red on YouTube's side, the log
+            // must say which requests were made and where the extractor broke.
+            YtDownloader.trace = true
+            var count = -1
+            var playable = false
+            var broken: String? = null
+            when (val result = YoutubeApi.search("test")) {
+                is YoutubeApi.Result.Ok -> {
+                    count = result.value.size
+                    val first = result.value.firstOrNull()
+                    if (first == null) {
+                        broken = "no-results"
+                    } else {
+                        when (val resolved = YoutubeApi.resolve(first.url)) {
+                            is YoutubeApi.Result.Ok -> playable = resolved.value.videoUrl != null ||
+                                resolved.value.videoOnlyUrl != null
+                            is YoutubeApi.Result.Failed -> broken = "playable " + resolved.reason
                         }
                     }
-                    is YoutubeApi.Result.Failed -> {
-                        Log.i(TAG, "YOUTUBE results=0 reason=" + result.reason.take(120))
-                        addResult(YOUTUBE_LABEL, getString(R.string.diag_fail), false)
-                    }
                 }
+                is YoutubeApi.Result.Failed -> broken = result.reason
+            }
+            YtDownloader.trace = false
+            runOnUiThread {
+                if (broken != null) {
+                    Log.i(TAG, "YOUTUBE broken=" + broken.take(160))
+                }
+                Log.i(TAG, "YOUTUBE results=$count")
+                Log.i(TAG, "YOUTUBE playable=$playable")
+                addResult(YOUTUBE_LABEL, if (count > 0) count.toString() else getString(R.string.diag_fail), count > 0)
+                addResult(
+                    YOUTUBE_PLAY_LABEL,
+                    if (playable) getString(R.string.diag_ok) else getString(R.string.diag_fail),
+                    playable
+                )
                 addFooter()
             }
         }.start()
