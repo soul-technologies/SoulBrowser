@@ -34,6 +34,8 @@ object FilterParser {
     private const val COSMETIC = "[cosmetic]"
     private const val COSMETIC_DOMAIN = "[cosmetic-domain]"
 
+    private val SECTIONS = setOf(HOSTS, THIRD, EXCEPTIONS, PATHS, PATH_EXCEPTIONS, COSMETIC, COSMETIC_DOMAIN)
+
     fun parse(lines: Sequence<String>): FilterRules {
         val hosts = HashSet<String>(200000)
         val thirdParty = HashSet<String>(16000)
@@ -46,8 +48,8 @@ object FilterParser {
         var section = ""
         for (raw in lines) {
             val line = raw.trim()
-            if (line.isEmpty() || line.startsWith("#")) continue
-            if (line.startsWith("[")) {
+            if (line.isEmpty() || line.startsWith("!")) continue
+            if (line.startsWith("[") && line.endsWith("]") && SECTIONS.contains(line)) {
                 section = line
                 continue
             }

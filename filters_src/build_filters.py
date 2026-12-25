@@ -130,7 +130,7 @@ def main(sources, out_path):
     thirdparty -= exceptions
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, 'w', encoding='utf-8') as out:
-        out.write('# SoulBrowser filter data. Built from EasyList and EasyPrivacy (CC BY-SA 3.0).\n')
+        out.write('! SoulBrowser filter data. Built from EasyList and EasyPrivacy (CC BY-SA 3.0).\n')
         out.write('[hosts]\n')
         for h in sorted(hosts):
             out.write(h + '\n')

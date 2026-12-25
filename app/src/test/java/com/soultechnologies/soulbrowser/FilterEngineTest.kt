@@ -48,7 +48,7 @@ class FilterEngineTest {
 
     @Test
     fun thirdPartyOnlyBlocksAcrossSites() {
-        assertTrue(engine.shouldBlock("https://cdn.example.com/app.js", "https://www.example.com/"))
+        assertTrue(engine.shouldBlock("https://cdn.example.com/app.js", "https://www.example.org/"))
         assertFalse(engine.shouldBlock("https://cdn.example.com/app.js", "https://shop.example.com/"))
     }
 
@@ -63,6 +63,20 @@ class FilterEngineTest {
     fun normalRequestsPass() {
         assertFalse(engine.shouldBlock("https://example.com/style.css", "https://example.com/"))
         assertFalse(engine.shouldBlock("https://fonts.example.org/x.woff2", "https://example.com/"))
+    }
+
+    @Test
+    fun idSelectorsSurviveTheParser() {
+        val rules = FilterParser.parse(
+            """
+            ! a comment line
+            [cosmetic]
+            #ad-banner
+            .sponsored
+            """.trimIndent().lineSequence()
+        )
+        assertTrue(rules.cosmetic.contains("#ad-banner"))
+        assertTrue(rules.cosmetic.contains(".sponsored"))
     }
 
     @Test

@@ -1,4 +1,4 @@
-# SoulBrowser filter data. Built from EasyList and EasyPrivacy (CC BY-SA 3.0).
+! SoulBrowser filter data. Built from EasyList and EasyPrivacy (CC BY-SA 3.0).
 [hosts]
 0.0.0.1
 0.myikas.com
