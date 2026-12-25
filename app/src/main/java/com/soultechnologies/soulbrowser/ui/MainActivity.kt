@@ -49,6 +49,8 @@ import com.soultechnologies.soulbrowser.data.HistoryStore
 import com.soultechnologies.soulbrowser.data.Settings
 import com.soultechnologies.soulbrowser.data.UrlUtils
 import com.soultechnologies.soulbrowser.downloads.Downloads
+import com.soultechnologies.soulbrowser.media.MediaCatcher
+import com.soultechnologies.soulbrowser.player.PlayerActivity
 import com.soultechnologies.soulbrowser.playback.PlaybackService
 import com.soultechnologies.soulbrowser.web.MediaScript
 import com.soultechnologies.soulbrowser.web.MediaState
@@ -519,6 +521,10 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         popup.menu.add(0, 14, 11, getString(R.string.downloads))
         popup.menu.add(0, 11, 11, getString(R.string.settings))
         popup.menu.add(0, 12, 11, getString(R.string.diagnostics))
+        popup.menu.add(0, 17, 11, getString(R.string.youtube_mode))
+        if (caughtMedia() != null) {
+            popup.menu.add(0, 18, 11, getString(R.string.play_in_player))
+        }
         if (playingVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             popup.menu.add(0, 16, 10, getString(R.string.playback_pip))
         }
@@ -549,6 +555,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             14 -> startActivity(Intent(this, DownloadsActivity::class.java))
             15 -> toggleSiteBlocking()
             16 -> enterPip()
+            17 -> startActivity(Intent(this, YoutubeActivity::class.java))
+            18 -> playCaughtMedia()
         }
     }
 
@@ -816,6 +824,22 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         } else {
             Toast.makeText(this, R.string.download_failed_retry, Toast.LENGTH_LONG).show()
         }
+    }
+
+    // ---------------------------------------------------------------- the caught stream
+
+    /** The media this page has asked for, if any, so the menu can offer our own player. */
+    private fun caughtMedia(): MediaCatcher.Candidate? {
+        val pageUrl = activeTab?.webView?.url ?: return null
+        if (!pageUrl.startsWith("http")) return null
+        return MediaCatcher.best(pageUrl)
+    }
+
+    private fun playCaughtMedia() {
+        val pageUrl = activeTab?.webView?.url ?: return
+        val candidate = caughtMedia() ?: return
+        val title = candidate.title.ifBlank { activeTab?.title ?: "" }
+        startActivity(PlayerActivity.intent(this, candidate.url, title, pageUrl, pageUrl))
     }
 
     // ---------------------------------------------------------------- playback
