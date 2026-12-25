@@ -9,7 +9,13 @@ import java.io.ByteArrayInputStream
  *
  * A blocker that fails a request (or answers 204) is easy to notice. These answers are empty
  * but successful, with the content type the page asked for, so the page treats the ad as a slot
- * that simply came back with nothing in it. That is what keeps most anti-adblock checks quiet.
+ * that simply came back with nothing in it.
+ *
+ * The content type has to match what the request actually is, not only what its file extension
+ * says. An ad image is often asked for by a path with no extension at all
+ * (pagead2.googlesyndication.com/pagead/imgad?id=...), and an anti-adblock check that loads that
+ * image treats an error as "blocker running". Answering it as text/plain is what makes the check
+ * fire, so the request's own Accept and Sec-Fetch-Dest headers decide when the extension cannot.
  */
 object BlockResponder {
 
@@ -42,8 +48,8 @@ object BlockResponder {
             .toByteArray()
     private val GIF: ByteArray by lazy { Base64.decode(TRANSPARENT_GIF, Base64.DEFAULT) }
 
-    fun responseFor(url: String): WebResourceResponse {
-        val mime = mimeFor(url)
+    fun responseFor(url: String, accept: String? = null, dest: String? = null): WebResourceResponse {
+        val mime = mimeFor(url, accept, dest)
         val headers = HashMap<String, String>()
         headers["Access-Control-Allow-Origin"] = "*"
         headers["Cache-Control"] = "no-store"
@@ -64,11 +70,15 @@ object BlockResponder {
         return WebResourceResponse(mime, encoding, 200, "OK", headers, ByteArrayInputStream(body))
     }
 
-    /** The content type a page expects for this URL, so the empty answer is not suspicious. */
-    fun mimeFor(url: String): String {
-        val path = url.substringBefore('?').substringBefore('#')
-        val ext = path.substringAfterLast('.', "").lowercase()
-        return when (ext) {
+    /**
+     * The content type a page expects for this URL: the extension when the path has a usable one,
+     * otherwise what the request says it wants, otherwise a guess from the path.
+     */
+    fun mimeFor(url: String, accept: String? = null, dest: String? = null): String {
+        val noScheme = url.substringAfter("://", url)
+        val path = noScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+        val ext = if (path.contains('.')) path.substringAfterLast('.').lowercase() else ""
+        val byExtension = when (ext) {
             "js", "mjs" -> "application/javascript"
             "css" -> "text/css"
             "gif" -> "image/gif"
@@ -84,7 +94,30 @@ object BlockResponder {
             "ttf" -> "font/ttf"
             "mp4" -> "video/mp4"
             "webm" -> "video/webm"
+            else -> null
+        }
+        if (byExtension != null) return byExtension
+
+        val a = (accept ?: "").lowercase()
+        val d = (dest ?: "").lowercase()
+        return when {
+            d == "image" || a.contains("image/") -> "image/gif"
+            d == "script" || a.contains("javascript") -> "application/javascript"
+            d == "style" || a.contains("text/css") -> "text/css"
+            d == "document" || d == "iframe" || a.contains("text/html") -> "text/html"
+            d == "font" || a.contains("font/") -> "font/woff2"
+            d == "empty" -> "text/plain"
+            a.contains("json") -> "application/json"
+            a.contains("text/plain") -> "text/plain"
+            // No header at all (an old WebView): the path is the only hint left.
+            looksLikeImage(path) -> "image/gif"
             else -> "text/plain"
         }
+    }
+
+    private fun looksLikeImage(path: String): Boolean {
+        val p = path.lowercase()
+        return p.contains("img") || p.contains("image") || p.contains("pixel") ||
+            p.contains("banner") || p.contains("beacon") || p.contains("ad.gif")
     }
 }
