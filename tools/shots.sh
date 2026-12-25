@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the emulator: installs the release APK and captures what he would see.
+# The anti-adblock check is not a picture: it is read out of the log and fails the job.
 set -uo pipefail
 OUT="${1:-shots}"
 mkdir -p "$OUT"
@@ -17,9 +18,29 @@ sleep 10
 adb exec-out screencap -p > "$OUT"/01-home.png
 
 # The self-check screen is internal, so it is reached the way the app reaches it: a link.
+adb logcat -c || true
 adb shell am start -a android.intent.action.VIEW -d "soulbrowser://diagnostics" -n $PKG/.ui.MainActivity
-sleep 14
+sleep 45
 adb exec-out screencap -p > "$OUT"/02-selfcheck.png
+adb logcat -d > "$OUT"/logcat.txt || true
+grep -E "(DETECTOR|LIVE) " "$OUT"/logcat.txt | tail -5 || true
+
+failed=0
+if grep -q 'DETECTOR bait=false' "$OUT"/logcat.txt; then
+  echo "FAIL: the page's bait element lost its box, so the site sees a blocker"; failed=1
+fi
+if grep -q 'DETECTOR dns=false' "$OUT"/logcat.txt; then
+  echo "FAIL: the image the site loads from the ad host did not load"; failed=1
+fi
+if grep -q 'DETECTOR brave=false' "$OUT"/logcat.txt; then
+  echo "FAIL: the Brave check said a blocker is running"; failed=1
+fi
+if grep -q 'LIVE popup=popup' "$OUT"/logcat.txt; then
+  echo "FAIL: the real site showed its anti-adblock notice"; failed=1
+fi
+if ! grep -q 'DETECTOR bait=' "$OUT"/logcat.txt; then
+  echo "NOTE: the detector check did not run on this Android version"
+fi
 
 adb shell am force-stop $PKG
 adb shell am start -a android.intent.action.VIEW -d "https://example.com" -n $PKG/.ui.MainActivity
@@ -30,9 +51,13 @@ adb shell am start -a android.intent.action.VIEW -d "https://ar.wikipedia.org/wi
 sleep 16
 adb exec-out screencap -p > "$OUT"/04-arabic-site.png
 
+adb shell am start -a android.intent.action.VIEW -d "https://w5.yallakora.cloud/" -n $PKG/.ui.MainActivity
+sleep 22
+adb exec-out screencap -p > "$OUT"/05-yallakora.png
+
 adb shell am start -a android.intent.action.VIEW -d "soulbrowser://settings" -n $PKG/.ui.MainActivity
 sleep 6
-adb exec-out screencap -p > "$OUT"/05-settings.png
+adb exec-out screencap -p > "$OUT"/06-settings.png
 
-adb logcat -d > "$OUT"/logcat.txt || true
 md5sum "$OUT"/*.png
+exit $failed
