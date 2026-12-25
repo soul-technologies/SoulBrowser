@@ -50,6 +50,11 @@
             android:label="@string/bookmarks" />
 
         <activity
+            android:name=".ui.DownloadsActivity"
+            android:exported="false"
+            android:label="@string/downloads" />
+
+        <activity
             android:name=".ui.DiagnosticsActivity"
             android:exported="false"
             android:label="@string/diagnostics" />
