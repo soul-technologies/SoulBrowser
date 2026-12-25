@@ -77,6 +77,20 @@
                 android:src="@drawable/ic_menu" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/blockStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/soul_red"
+            android:paddingStart="12dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="5dp"
+            android:text="@string/block_paused_banner"
+            android:textColor="@color/soul_black"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleHorizontal"
