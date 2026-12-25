@@ -39,9 +39,9 @@ if grep -q 'LIVE popup=popup' "$OUT"/logcat.txt; then
   echo "FAIL: the real site showed its anti-adblock notice"; failed=1
 fi
 echo "=== app errors and kills from this run ==="
-grep -iE 'AndroidRuntime|FATAL EXCEPTION|lowmemorykiller|Force finishing|Killing.*soulbrowser|Process.*soulbrowser.*died' "$OUT"/logcat.txt | tail -40 || true
+grep -iE 'AndroidRuntime|FATAL EXCEPTION|lowmemorykiller|am_kill|Force finishing|Killing|Process.*soulbrowser.*died|chromium|Render process' "$OUT"/logcat.txt | tail -50 || true
 echo "=== what the app itself logged ==="
-grep -E 'SoulBrowser' "$OUT"/logcat.txt | tail -25 || true
+grep -E 'SoulBrowser|chromium' "$OUT"/logcat.txt | tail -40 || true
 
 if ! grep -q 'DETECTOR bait=true dns=true brave=true' "$OUT"/logcat.txt; then
   echo "FAIL: the detector check did not pass on this Android version"
