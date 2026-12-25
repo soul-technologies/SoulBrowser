@@ -21,6 +21,9 @@ import com.soultechnologies.soulbrowser.filter.FilterRepository
  */
 class SoulWebViewClient(private val context: Context, private val callbacks: Callbacks) : WebViewClient() {
 
+    // Built once: a SharedPreferences read on every request is disk traffic on the network thread.
+    private val settings = Settings(context)
+
     interface Callbacks {
         fun onPageStarted(url: String)
         fun onPageFinished(url: String, title: String)
@@ -31,7 +34,6 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         val url = request.url?.toString() ?: return null
         if (request.isForMainFrame) return null
         if (!url.startsWith("http", ignoreCase = true)) return null
-        val settings = Settings(context)
         if (!settings.adBlock) return null
         val engine = FilterRepository.get(context).engine ?: return null
         val pageUrl = try {
@@ -98,7 +100,6 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
     /** Runs the element rules in the page: empties ad slots, leaves the bait in place. */
     private fun inject(view: WebView, url: String) {
         if (!url.startsWith("http", ignoreCase = true)) return
-        val settings = Settings(context)
         if (!settings.adBlock || !settings.cosmetic) return
         val engine = FilterRepository.get(context).engine ?: return
         val script = Cosmetic.script(engine.cosmeticFor(url))

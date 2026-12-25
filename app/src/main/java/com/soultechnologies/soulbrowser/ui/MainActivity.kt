@@ -143,6 +143,10 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         val data = intent?.data
         if (data != null) {
             val url = data.toString()
+            if (url.startsWith("soulbrowser://")) {
+                onAppScheme(url)
+                return
+            }
             if (url.startsWith("http")) {
                 val tab = activeTab ?: newTab(null)
                 tab.webView?.loadUrl(url)
@@ -185,7 +189,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         }
         webView.onResume()
         webView.requestFocus()
-        address.setText(UrlUtils.display(webView.url ?: tab.url))
+        address.setText(displayAddress(webView.url ?: tab.url))
         updateNavigation()
         updateTabBadge()
         freezeExtraTabs(tab)
@@ -321,7 +325,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             progressBar.progress = 5
         }
         activeTab?.url = url
-        if (!address.hasFocus()) address.setText(UrlUtils.display(url))
+        if (!address.hasFocus()) address.setText(displayAddress(url))
         updateNavigation()
     }
 
@@ -333,7 +337,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             if (title.isNotBlank()) tab.title = title
         }
         if (url.startsWith("http")) historyStore.add(url, title)
-        if (!address.hasFocus()) address.setText(UrlUtils.display(url))
+        if (!address.hasFocus()) address.setText(displayAddress(url))
         updateNavigation()
     }
 
@@ -657,6 +661,12 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             tab.webView = null
         }
         tabs.clear()
+    }
+
+    /** The home page is ours, so the bar stays empty instead of showing a file:// address. */
+    private fun displayAddress(url: String?): String {
+        if (url.isNullOrEmpty() || url.startsWith("file:///android_asset/")) return ""
+        return UrlUtils.display(url)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
