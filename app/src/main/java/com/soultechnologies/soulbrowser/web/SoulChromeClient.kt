@@ -9,7 +9,7 @@ class SoulChromeClient(private val callbacks: Callbacks) : WebChromeClient() {
 
     interface Callbacks {
         fun onProgressChanged(progress: Int)
-        fun onShowFullscreen(view: View, callback: CustomViewCallback)
+        fun onShowFullscreen(view: View, callback: WebChromeClient.CustomViewCallback)
         fun onHideFullscreen()
         fun onReceivedTitle(title: String)
     }
@@ -22,7 +22,7 @@ class SoulChromeClient(private val callbacks: Callbacks) : WebChromeClient() {
         callbacks.onReceivedTitle(title ?: "")
     }
 
-    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+    override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
         callbacks.onShowFullscreen(view, callback)
     }
 
