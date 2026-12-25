@@ -20,7 +20,7 @@ adb exec-out screencap -p > "$OUT"/01-home.png
 # The self-check screen is internal, so it is reached the way the app reaches it: a link.
 adb logcat -c || true
 adb shell am start -a android.intent.action.VIEW -d "soulbrowser://diagnostics" -n $PKG/.ui.MainActivity
-sleep 45
+sleep 55
 adb exec-out screencap -p > "$OUT"/02-selfcheck.png
 adb logcat -d > "$OUT"/logcat.txt || true
 grep -E "(DETECTOR|LIVE) " "$OUT"/logcat.txt | tail -5 || true
@@ -46,6 +46,10 @@ grep -A60 'shouldInterceptRequestFromNative' "$OUT"/logcat.txt | head -80 || tru
 echo "=== what the app itself logged ==="
 grep -E 'SoulBrowser|chromium' "$OUT"/logcat.txt | tail -40 || true
 
+if ! grep -q 'PLAYER service=true' "$OUT"/logcat.txt; then
+  echo "FAIL: the player's foreground service did not start on this Android version"
+  failed=1
+fi
 if ! grep -q 'DETECTOR bait=true dns=true brave=true' "$OUT"/logcat.txt; then
   echo "FAIL: the detector check did not pass on this Android version"
   failed=1
