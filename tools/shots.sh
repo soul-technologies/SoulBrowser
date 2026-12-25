@@ -20,7 +20,7 @@ adb exec-out screencap -p > "$OUT"/01-home.png
 # The self-check screen is internal, so it is reached the way the app reaches it: a link.
 adb logcat -c || true
 adb shell am start -a android.intent.action.VIEW -d "soulbrowser://diagnostics" -n $PKG/.ui.MainActivity
-sleep 55
+sleep 90
 adb exec-out screencap -p > "$OUT"/02-selfcheck.png
 adb logcat -d > "$OUT"/logcat.txt || true
 grep -E "(DETECTOR|LIVE) " "$OUT"/logcat.txt | tail -5 || true
@@ -49,6 +49,15 @@ grep -E 'SoulBrowser|chromium' "$OUT"/logcat.txt | tail -40 || true
 # A check that never reports is worse than no check: the live-site probe must say something.
 if ! grep -qE 'LIVE popup=(clean|unknown|popup)' "$OUT"/logcat.txt; then
   echo "FAIL: the live-site probe never reported a verdict"
+  failed=1
+fi
+# The extractor must actually answer: a mode that was never tried is not a mode that works.
+if ! grep -qE 'YOUTUBE results=[1-9]' "$OUT"/logcat.txt; then
+  echo "FAIL: the YouTube search returned nothing, or the check never reported"
+  failed=1
+fi
+if ! grep -q 'YOUTUBE playable=true' "$OUT"/logcat.txt; then
+  echo "FAIL: YouTube gave no playable stream for the first result"
   failed=1
 fi
 if ! grep -q 'PLAYER service=true' "$OUT"/logcat.txt; then
