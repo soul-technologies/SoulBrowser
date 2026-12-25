@@ -82,6 +82,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     private lateinit var findInput: EditText
     private lateinit var blockStatus: TextView
     private lateinit var miniPlayer: View
+    private lateinit var mediaBar: View
     private lateinit var miniTitle: TextView
     private lateinit var miniToggle: TextView
     private var playingTab: TabEntry? = null
@@ -112,6 +113,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         historyStore = HistoryStore(this)
         bookmarkStore = BookmarkStore(this)
         bindViews()
+        askForNotificationPermission()
         applySystemBarInsets()
         CookieManager.getInstance().setAcceptCookie(true)
         newTab(null)
@@ -122,6 +124,25 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+    }
+
+    /**
+     * Android 13 and later hide a foreground service's notification until the app is allowed to
+     * post one, and the notification is what keeps the sound alive in the background.
+     */
+    private fun askForNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            android.Manifest.permission.POST_NOTIFICATIONS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                41
+            )
+        }
     }
 
     private fun bindViews() {
@@ -136,6 +157,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         findBar = findViewById(R.id.findBar)
         findInput = findViewById(R.id.findInput)
         blockStatus = findViewById(R.id.blockStatus)
+        mediaBar = findViewById(R.id.mediaBar)
+        mediaBar.setOnClickListener { playCaughtMedia() }
         miniPlayer = findViewById(R.id.miniPlayer)
         miniTitle = findViewById(R.id.miniTitle)
         miniToggle = findViewById(R.id.miniToggle)
@@ -396,6 +419,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     // ---------------------------------------------------------------- callbacks
 
     override fun onPageStarted(url: String) {
+        mediaBar.visibility = View.GONE
         if (url.startsWith("http")) {
             progressBar.visibility = View.VISIBLE
             progressBar.progress = 5
@@ -408,6 +432,9 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
 
     override fun onPageFinished(url: String, title: String) {
         progressBar.visibility = View.GONE
+        updateMediaBar()
+        // Media often starts a moment after the page settles; look again then.
+        webContainer.postDelayed({ updateMediaBar() }, 2500)
         val tab = activeTab
         if (tab != null) {
             tab.url = url
@@ -833,6 +860,11 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         val pageUrl = activeTab?.webView?.url ?: return null
         if (!pageUrl.startsWith("http")) return null
         return MediaCatcher.best(pageUrl)
+    }
+
+    /** Says, on the page itself, that there is something to play in our player. */
+    private fun updateMediaBar() {
+        mediaBar.visibility = if (caughtMedia() != null) View.VISIBLE else View.GONE
     }
 
     private fun playCaughtMedia() {
