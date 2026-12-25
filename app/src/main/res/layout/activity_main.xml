@@ -91,6 +91,20 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/mediaBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/soul_accent"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="7dp"
+            android:text="@string/media_found"
+            android:textColor="@color/soul_black"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleHorizontal"
