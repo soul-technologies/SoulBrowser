@@ -12,6 +12,7 @@ import com.soultechnologies.soulbrowser.filter.BlockResponder
 import com.soultechnologies.soulbrowser.filter.Cosmetic
 import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
+import com.soultechnologies.soulbrowser.media.MediaCatcher
 
 /**
  * The network side of the blocking: every request the page makes passes here first, and an ad
@@ -53,6 +54,13 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
             view.url
         } catch (e: Throwable) {
             null
+        }
+        // Anything the page is allowed to load that looks like media is remembered, so the
+        // browser can offer to play it in our own player instead of the page's.
+        try {
+            MediaCatcher.observe(url, pageUrl, view.title)
+        } catch (e: Throwable) {
+            // A page that is going away mid-request is not a problem.
         }
         if (engine.shouldBlock(url, pageUrl)) {
             BlockStats.add()
