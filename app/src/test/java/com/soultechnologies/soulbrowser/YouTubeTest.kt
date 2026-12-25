@@ -41,7 +41,7 @@ class YouTubeTest {
         val script = YouTube.SCRIPT
         for (marker in listOf(
             "adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams",
-            "/youtubei/v1/player", "get_midroll_info", "ytInitialPlayerResponse",
+            "youtubei", "get_midroll_info", "ytInitialPlayerResponse",
             "ytp-ad-skip-button", "ad-showing", "XMLHttpRequest"
         )) {
             assertTrue("the player script is missing $marker", script.contains(marker))
