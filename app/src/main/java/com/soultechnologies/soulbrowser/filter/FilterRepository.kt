@@ -39,7 +39,7 @@ class FilterRepository private constructor(context: Context) {
         try {
             val update = updatedFile
             if (update.exists() && update.length() > 4096) {
-                val rules = update.bufferedReader().useLines { FilterParser.parse(it) }
+                val rules = withExtra(update.bufferedReader().useLines { FilterParser.parse(it) })
                 if (rules.hosts.isNotEmpty()) {
                     engine = FilterEngine(rules)
                     source = "updated"
@@ -47,7 +47,7 @@ class FilterRepository private constructor(context: Context) {
                 }
             }
             if (engine == null) {
-                val rules = appContext.assets.open(ASSET).bufferedReader().useLines { FilterParser.parse(it) }
+                val rules = withExtra(appContext.assets.open(ASSET).bufferedReader().useLines { FilterParser.parse(it) })
                 engine = FilterEngine(rules)
                 source = "bundled"
                 Settings(appContext).filterRuleCount = rules.ruleCount
@@ -58,6 +58,16 @@ class FilterRepository private constructor(context: Context) {
         } finally {
             ready.countDown()
         }
+    }
+
+    /** The hand-kept list (YouTube's own ad endpoints) is always part of the rules. */
+    private fun withExtra(rules: FilterRules): FilterRules {
+        val extra = try {
+            appContext.assets.open(EXTRA).bufferedReader().useLines { FilterParser.parse(it) }
+        } catch (e: Throwable) {
+            return rules
+        }
+        return FilterParser.merge(rules, extra)
     }
 
     /** Blocks briefly if the rules are still loading, so the first page is covered too. */
@@ -84,7 +94,7 @@ class FilterRepository private constructor(context: Context) {
                     done(false, "the list did not look right")
                     return@execute
                 }
-                val rules = text.lineSequence().let { FilterParser.parse(it) }
+                val rules = withExtra(text.lineSequence().let { FilterParser.parse(it) })
                 if (rules.hosts.size < 1000) {
                     done(false, "the list was too short")
                     return@execute
@@ -109,6 +119,7 @@ class FilterRepository private constructor(context: Context) {
 
     companion object {
         private const val ASSET = "filters/soulbrowser-filters.txt"
+        private const val EXTRA = "filters/soulbrowser-extra.txt"
 
         @Volatile
         private var instance: FilterRepository? = null
