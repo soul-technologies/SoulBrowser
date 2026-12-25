@@ -12,8 +12,8 @@ android {
         // His phone: Redmi Note 7, Android 10 (API 29).
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -51,6 +51,12 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+
+    // The YouTube mode: streams resolved by NewPipe Extractor (GPLv3) and played by Media3.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-ui:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
 
     testImplementation("junit:junit:4.13.2")
 }
