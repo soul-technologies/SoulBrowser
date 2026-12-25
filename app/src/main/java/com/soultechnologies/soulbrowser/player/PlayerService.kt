@@ -1,18 +1,25 @@
 package com.soultechnologies.soulbrowser.player
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.core.content.ContextCompat
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.soultechnologies.soulbrowser.R
 
 /**
  * The player that lives outside the page.
@@ -30,8 +37,34 @@ class PlayerService : MediaSessionService() {
     private var session: MediaSession? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_PLAY) prepare(intent)
+        if (intent?.action == ACTION_PLAY) {
+            // The service is a foreground service from this moment, not from whenever the player
+            // happens to start: that is what keeps the system from treating the app as idle the
+            // second he leaves it. It is the same notification the media session will update.
+            startForeground(NOTIFICATION_ID, startNotification(intent.getStringExtra(EXTRA_TITLE)))
+            prepare(intent)
+        }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun startNotification(title: String?): Notification {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager?.getNotificationChannel(CHANNEL) == null) {
+            manager?.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    getString(R.string.playback_channel),
+                    NotificationManager.IMPORTANCE_LOW
+                )
+            )
+        }
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(title?.ifBlank { getString(R.string.app_name) } ?: getString(R.string.app_name))
+            .setContentText(getString(R.string.playback_playing))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
     }
 
     private fun prepare(intent: Intent) {
@@ -55,6 +88,15 @@ class PlayerService : MediaSessionService() {
                     true
                 )
                 setHandleAudioBecomingNoisy(true)
+                // Without this the phone is free to sleep the moment the screen goes off, and
+                // the sound stops with it. It is released when the player is released.
+                setWakeMode(C.WAKE_MODE_NETWORK)
+                addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        // Nothing left to play: the service has no reason to exist.
+                        if (state == Player.STATE_ENDED) stopSelf()
+                    }
+                })
             }
         val metadata = MediaMetadata.Builder()
             .setTitle(intent.getStringExtra(EXTRA_TITLE) ?: "")
@@ -97,6 +139,9 @@ class PlayerService : MediaSessionService() {
 
     companion object {
         const val ACTION_PLAY = "com.soultechnologies.soulbrowser.PLAYER_PLAY"
+
+        private const val CHANNEL = "player"
+        private val NOTIFICATION_ID = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
         const val EXTRA_REFERER = "referer"
@@ -126,7 +171,7 @@ class PlayerService : MediaSessionService() {
                 putExtra(EXTRA_UA, userAgent)
                 putExtra(EXTRA_AUDIO_URL, audioUrl)
             }
-            context.startService(intent)
+            ContextCompat.startForegroundService(context, intent)
         }
     }
 }
