@@ -39,6 +39,17 @@ class Settings(context: Context) {
         get() = prefs.getString("homepage", UrlUtils.SEARCH_HOME) ?: UrlUtils.SEARCH_HOME
         set(value) = prefs.edit().putString("homepage", value).apply()
 
+    /** Sites where he turned the blocking off, by host. */
+    fun pausedHosts(): Set<String> = prefs.getStringSet("paused_hosts", emptySet())?.toSet() ?: emptySet()
+
+    fun isPaused(host: String?): Boolean = host != null && pausedHosts().contains(host)
+
+    fun setPaused(host: String, paused: Boolean) {
+        val set = pausedHosts().toMutableSet()
+        if (paused) set.add(host) else set.remove(host)
+        prefs.edit().putStringSet("paused_hosts", set).apply()
+    }
+
     var filterUrl: String
         get() = prefs.getString("filter_url", DEFAULT_FILTER_URL) ?: DEFAULT_FILTER_URL
         set(value) = prefs.edit().putString("filter_url", value).apply()
