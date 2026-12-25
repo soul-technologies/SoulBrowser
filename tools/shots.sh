@@ -38,8 +38,9 @@ fi
 if grep -q 'LIVE popup=popup' "$OUT"/logcat.txt; then
   echo "FAIL: the real site showed its anti-adblock notice"; failed=1
 fi
-if ! grep -q 'DETECTOR bait=' "$OUT"/logcat.txt; then
-  echo "NOTE: the detector check did not run on this Android version"
+if ! grep -q 'DETECTOR bait=true dns=true brave=true' "$OUT"/logcat.txt; then
+  echo "FAIL: the detector check did not pass on this Android version"
+  failed=1
 fi
 
 adb shell am force-stop $PKG
