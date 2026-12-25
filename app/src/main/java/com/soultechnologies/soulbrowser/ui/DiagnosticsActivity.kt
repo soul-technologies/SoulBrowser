@@ -111,6 +111,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                             if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail),
                             ok
                         )
+                        dispose(webView)
                         runCosmeticCheck(engine)
                     }
                 }, 800)
@@ -152,6 +153,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                             if (bait) getString(R.string.diag_ok) else getString(R.string.diag_fail),
                             bait
                         )
+                        dispose(webView)
                         runDetectorCheck()
                     }
                 }, 600)
@@ -168,6 +170,7 @@ class DiagnosticsActivity : AppCompatActivity() {
      * never plays, so this row has to be green for the site to be usable.
      */
     private fun runDetectorCheck() {
+        Log.i(TAG, "DETECTOR start")
         val webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         column.addView(webView, LinearLayout.LayoutParams(1, 1))
@@ -182,6 +185,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                 val ok = bait && dns && brave
                 Log.i(TAG, "DETECTOR bait=$bait dns=$dns brave=$brave raw=$raw")
                 addResult(DETECTOR_LABEL, if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail), ok)
+                dispose(webView)
                 runLiveCheck()
             }
         }, 4500)
@@ -193,6 +197,7 @@ class DiagnosticsActivity : AppCompatActivity() {
      * pass, and never as a detection.
      */
     private fun runLiveCheck() {
+        Log.i(TAG, "LIVE start")
         val webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -208,6 +213,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                     "popup" -> addResult(LIVE_LABEL, getString(R.string.diag_fail), false)
                     else -> addRow(LIVE_LABEL, LIVE_UNKNOWN, getColor(R.color.soul_text_dim))
                 }
+                dispose(webView)
                 addFooter()
             }
         }, 16000)
@@ -257,6 +263,20 @@ class DiagnosticsActivity : AppCompatActivity() {
         view.textSize = 12f
         view.setPadding(0, dp(20), 0, 0)
         column.addView(view)
+    }
+
+    /**
+     * Frees a probe WebView. The self-check runs several in a row, and on a small phone holding
+     * them all alive is how the app gets killed halfway through its own check.
+     */
+    private fun dispose(view: WebView) {
+        try {
+            (view.parent as? android.view.ViewGroup)?.removeView(view)
+            view.stopLoading()
+            view.destroy()
+        } catch (e: Throwable) {
+            // A view that is already gone is not a problem.
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
