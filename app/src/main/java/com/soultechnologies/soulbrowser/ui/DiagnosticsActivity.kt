@@ -1,6 +1,7 @@
 package com.soultechnologies.soulbrowser.ui
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -12,6 +13,7 @@ import com.soultechnologies.soulbrowser.R
 import com.soultechnologies.soulbrowser.filter.Cosmetic
 import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
+import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 import com.soultechnologies.soulbrowser.web.YouTube
 import com.soultechnologies.soulbrowser.web.BlockStats
 
@@ -150,12 +152,65 @@ class DiagnosticsActivity : AppCompatActivity() {
                             if (bait) getString(R.string.diag_ok) else getString(R.string.diag_fail),
                             bait
                         )
-                        addFooter()
+                        runDetectorCheck()
                     }
                 }, 600)
             }
         }
         webView.loadDataWithBaseURL("https://example.com/", html, "text/html", "UTF-8", null)
+    }
+
+    /**
+     * Replays the site's own anti-adblock check: the exact three tests that site runs, in the
+     * order it runs them, against the real blocking path. Its bait element has to keep its box,
+     * the image it loads from the ad host has to answer with an image, and the Brave check has
+     * to find nothing. If any of them says "blocker", the site covers the page and the stream
+     * never plays, so this row has to be green for the site to be usable.
+     */
+    private fun runDetectorCheck() {
+        val webView = WebView(this)
+        webView.settings.javaScriptEnabled = true
+        column.addView(webView, LinearLayout.LayoutParams(1, 1))
+        webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
+        webView.loadDataWithBaseURL(DETECTOR_BASE, DETECTOR_HTML, "text/html", "UTF-8", null)
+        webView.postDelayed({
+            webView.evaluateJavascript(DETECTOR_RESULT_JS) { value ->
+                val raw = value?.trim()?.trim('"').orEmpty()
+                val bait = raw.getOrNull(0) == '1'
+                val dns = raw.getOrNull(1) == '1'
+                val brave = raw.getOrNull(2) == '1'
+                val ok = bait && dns && brave
+                Log.i(TAG, "DETECTOR bait=$bait dns=$dns brave=$brave raw=$raw")
+                addResult(DETECTOR_LABEL, if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail), ok)
+                runLiveCheck()
+            }
+        }, 4500)
+    }
+
+    /**
+     * The real site, opened in the app the way he opens it. The notice must not be there.
+     * The emulator may not reach the site at all; that is reported as "not opened", never as a
+     * pass, and never as a detection.
+     */
+    private fun runLiveCheck() {
+        val webView = WebView(this)
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+        column.addView(webView, LinearLayout.LayoutParams(1, 1))
+        webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
+        webView.loadUrl(LIVE_URL)
+        webView.postDelayed({
+            webView.evaluateJavascript(LIVE_RESULT_JS) { value ->
+                val raw = value?.trim()?.trim('"').orEmpty()
+                Log.i(TAG, "LIVE popup=$raw")
+                when (raw) {
+                    "clean" -> addResult(LIVE_LABEL, getString(R.string.diag_ok), true)
+                    "popup" -> addResult(LIVE_LABEL, getString(R.string.diag_fail), false)
+                    else -> addRow(LIVE_LABEL, LIVE_UNKNOWN, getColor(R.color.soul_text_dim))
+                }
+                addFooter()
+            }
+        }, 16000)
     }
 
     private fun addTitle(text: String) {
@@ -255,6 +310,63 @@ class DiagnosticsActivity : AppCompatActivity() {
     .catch(function(){ window.__sbprobe = '0'; });
 })();
 """
+
+        private const val TAG = "SoulBrowser"
+        private const val DETECTOR_LABEL = "فحص مانع الإعلان"
+        private const val LIVE_LABEL = "الموقع الحقيقي"
+        private const val LIVE_UNKNOWN = "لم تُفتح"
+        private const val DETECTOR_BASE = "https://w5.yallakora.cloud/"
+        private const val LIVE_URL = "https://w5.yallakora.cloud/"
+
+        private val silentCallbacks = object : SoulWebViewClient.Callbacks {
+            override fun onPageStarted(url: String) {}
+            override fun onPageFinished(url: String, title: String) {}
+            override fun onAppScheme(url: String): Boolean = false
+        }
+
+        /** The three checks that site runs, recording instead of covering the page. */
+        private val DETECTOR_HTML = """
+<html><head><meta charset="utf-8"><title>detector</title></head><body>
+<div id="marker">detector</div>
+<script>
+window.__det={bait:false,dns:false,brave:false,ready:false};
+function checkBait(){
+  var bait=document.createElement('div');
+  bait.className='adsbox';
+  bait.style.height='1px';
+  bait.style.position='absolute';
+  bait.style.left='-999px';
+  document.body.appendChild(bait);
+  setTimeout(function(){
+    window.__det.bait = (bait.offsetHeight!==0 && bait.clientHeight!==0);
+    bait.remove();
+  },300);
+}
+function checkDns(){
+  var img=new Image(), loaded=false;
+  img.onload=function(){ loaded=true; window.__det.dns=true; };
+  img.onerror=function(){ if(!loaded) window.__det.dns=false; };
+  img.src='https://pagead2.googlesyndication.com/pagead/imgad?id=CICAgKCr6dP9-QEQARgBMgjGDN_tg4kL&rand='+Math.random();
+}
+function checkBrave(){
+  if(navigator.brave){
+    try{navigator.brave.isBrave().then(function(r){ window.__det.brave=!r; });}catch(e){ window.__det.brave=false; }
+  } else {
+    window.__det.brave = navigator.userAgent.toLowerCase().indexOf('brave') < 0;
+  }
+}
+window.addEventListener('load',function(){ checkBait(); checkDns(); checkBrave(); window.__det.ready=true; });
+</script></body></html>
+"""
+
+        private const val DETECTOR_RESULT_JS =
+            "(function(){var d=window.__det||{};return (d.bait?'1':'0')+(d.dns?'1':'0')+(d.brave?'1':'0');})()"
+
+        private const val LIVE_RESULT_JS =
+            "(function(){try{var p=document.getElementById('antiAdblockPopup');" +
+                "var b=(document.body&&document.body.innerText)?document.body.innerText.length:0;" +
+                "if(b<50)return 'unknown';" +
+                "return p?'popup':'clean';}catch(e){return 'unknown';}})()"
 
         private const val CHECK_JS =
             "(function(){try{var s=document.getElementById('slot');" +
