@@ -74,4 +74,35 @@
     <string name="diag_note">الفحص ده بيشتغل على قواعد الحجب الموجودة في التطبيق دلوقتي، وبيختبر الطلبات من غير ما يفتح الإنترنت.</string>
 
     <string name="about_body">SoulBrowser — متصفح خفيف، والحجب جوّاه مش برّاه.\n\nAHMED ADEL\nSoul Technologies\n\nالإصدار %1$s</string>
+
+    <string name="download">تنزيل</string>
+    <string name="downloads">التنزيلات</string>
+    <string name="download_image">تنزيل الصورة</string>
+    <string name="download_file">تنزيل الملف</string>
+    <string name="download_video">تنزيل الفيديو</string>
+    <string name="download_audio">تنزيل الصوت</string>
+    <string name="open_in_new_tab">فتح في تبويب جديد</string>
+    <string name="copy_link">نسخ الرابط</string>
+    <string name="copied">اتنسخ</string>
+    <string name="link_actions">الرابط</string>
+    <string name="download_blob_not_possible">الملف ده جوّه الصفحة نفسها (blob)، ومفيش متصفح يقدر ينزّله كملف. لو الموقع فيه زرار تحميل، استخدمه.</string>
+    <string name="download_stream_not_possible">الفيديو ده بيتبعت أجزاء (بث) ومش بينزل كملف واحد من المتصفح.</string>
+    <string name="downloads_empty">مفيش تنزيلات لسه</string>
+    <string name="download_done">خلص · %1$s</string>
+    <string name="download_failed">فشل · %1$s</string>
+    <string name="download_progress">%1$d%% · %2$s</string>
+    <string name="download_running">بيتنزّل · %1$s</string>
+    <string name="open">فتح</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="cancel">إلغاء</string>
+    <string name="download_cancelled">اتلغى</string>
+    <string name="download_no_app">مفيش تطبيق على الموبايل بيفتح الملف ده</string>
+    <string name="download_still_running">لسه بيتنزّل</string>
+    <string name="download_failed_retry">مقدرتش أبدأ التنزيل، جرّب تاني</string>
+    <string name="download_reason_no_space">مفيش مساحة كفاية</string>
+    <string name="download_reason_network">مشكلة في الشبكة</string>
+    <string name="download_reason_file">مشكلة في الملف</string>
+    <string name="download_reason_resume">مش قادر يكمل من حيث وقف</string>
+    <string name="download_reason_unknown">سبب غير معروف</string>
+    <string name="download_reason_http">الموقع ردّ بخطأ (%1$s)</string>
 </resources>
