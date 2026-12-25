@@ -73,7 +73,7 @@
     <string name="diag_fail">Failed</string>
     <string name="diag_note">This checks the filter rules the app has right now. Requests are tested without opening the network.</string>
 
-    <string name="about_body">SoulBrowser — a light browser, with the blocking inside the app, not outside it.\n\nAHMED ADEL\nSoul Technologies\n\nVersion %1$s</string>
+    <string name="about_body">SoulBrowser — a light browser, with the blocking inside the app, not outside it.\n\nAHMED ADEL\nSoul Technologies\n\nVersion %1$s\n\nBuilt on open source. The whole source is under GPLv3.\nIncludes NewPipe Extractor (GPLv3) — github.com/TeamNewPipe/NewPipeExtractor</string>
 
     <string name="download">Download</string>
     <string name="downloads">Downloads</string>
@@ -118,4 +118,20 @@
     <string name="playback_stop">Stop</string>
     <string name="playback_channel">Background playback</string>
     <string name="playback_pip">Small screen</string>
+    <string name="youtube_mode">YouTube</string>
+    <string name="play_in_player">Play in player</string>
+    <string name="yt_search_hint">Search YouTube</string>
+    <string name="yt_search">Search</string>
+    <string name="yt_searching">Searching…</string>
+    <string name="yt_no_results">No results</string>
+    <string name="yt_failed">YouTube is not answering right now, try again</string>
+    <string name="yt_opening">Opening…</string>
+    <string name="yt_cannot_play">YouTube changed something and the player cannot fetch this video. You can open it in the browser.</string>
+    <string name="yt_thumb">Video thumbnail</string>
+    <string name="player_audio_only_on">Audio only</string>
+    <string name="player_audio_only_off">Video and audio</string>
+    <string name="player_no_stream">Nothing to play from this page</string>
+    <string name="player_cannot_play">This file cannot be played here. If it is protected or encrypted, no open player can play it.</string>
+    <string name="player_open_in_browser">Open in browser</string>
+    <string name="player_retry">Try again</string>
 </resources>
