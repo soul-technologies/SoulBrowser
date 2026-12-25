@@ -34,6 +34,9 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // The extractor is compiled with a newer Kotlin than this project uses. Its own code is
+        // Java, so reading its metadata is safe; without this the build refuses to look at it.
+        freeCompilerArgs = freeCompilerArgs + "-Xskip-metadata-version-check"
     }
     buildFeatures {
         buildConfig = true
