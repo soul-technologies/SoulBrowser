@@ -107,6 +107,63 @@
             android:layout_weight="1" />
 
         <LinearLayout
+            android:id="@+id/miniPlayer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/soul_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/miniTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/soul_text"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/miniToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/playback_pause"
+                android:textColor="@color/soul_accent"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/miniPip"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/playback_pip"
+                android:textColor="@color/soul_accent"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/miniClose"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/close"
+                android:textColor="@color/soul_text_dim"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/findBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
