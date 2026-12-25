@@ -45,6 +45,8 @@ import com.soultechnologies.soulbrowser.data.BookmarkStore
 import com.soultechnologies.soulbrowser.data.HistoryStore
 import com.soultechnologies.soulbrowser.data.Settings
 import com.soultechnologies.soulbrowser.data.UrlUtils
+import com.soultechnologies.soulbrowser.downloads.Downloads
+import com.soultechnologies.soulbrowser.web.MediaScript
 import com.soultechnologies.soulbrowser.web.SoulChromeClient
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 
@@ -317,6 +319,26 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             startDownload(url, userAgent, contentDisposition, mimeType)
         }
+        webView.setOnLongClickListener {
+            val hit = webView.hitTestResult
+            val extra = hit.extra
+            if (extra.isNullOrBlank()) {
+                false
+            } else {
+                when (hit.type) {
+                    WebView.HitTestResult.IMAGE_TYPE,
+                    WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                        showMediaMenu(extra, "image")
+                        true
+                    }
+                    WebView.HitTestResult.SRC_ANCHOR_TYPE -> {
+                        showMediaMenu(extra, if (MediaScript.isMediaFile(extra)) "file" else "link")
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
         return webView
     }
 
@@ -427,6 +449,16 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
                 activeTab?.webView?.loadUrl(target)
                 return true
             }
+            url.startsWith("soulbrowser://media") -> {
+                val kind = Uri.decode(url.substringAfter("kind=", "").substringBefore("&"))
+                val target = Uri.decode(url.substringAfter("url=", ""))
+                if (target.isNotEmpty()) showMediaMenu(target, kind)
+                return true
+            }
+            url.startsWith("soulbrowser://downloads") -> {
+                startActivity(Intent(this, DownloadsActivity::class.java))
+                return true
+            }
             url.startsWith("soulbrowser://search?q=") -> {
                 val query = Uri.decode(url.substringAfter("q="))
                 activeTab?.webView?.loadUrl(settings.searchBase + Uri.encode(query))
@@ -453,7 +485,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         popup.menu.add(0, 8, 7, getString(R.string.add_bookmark))
         popup.menu.add(0, 9, 8, getString(R.string.share))
         popup.menu.add(0, 10, 9, getString(R.string.home))
-        popup.menu.add(0, 11, 10, getString(R.string.settings))
+        popup.menu.add(0, 14, 10, getString(R.string.downloads))
+        popup.menu.add(0, 11, 11, getString(R.string.settings))
         popup.menu.add(0, 12, 11, getString(R.string.diagnostics))
         popup.menu.add(0, 13, 12, getString(R.string.about))
         popup.setOnMenuItemClickListener { item ->
@@ -479,7 +512,60 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             11 -> startActivity(Intent(this, SettingsActivity::class.java))
             12 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
             13 -> showAbout()
+            14 -> startActivity(Intent(this, DownloadsActivity::class.java))
         }
+    }
+
+    /** Long press on an image, a media element or a file link. */
+    private fun showMediaMenu(url: String, kind: String) {
+        if (url.startsWith("blob:") || url.startsWith("data:")) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.download)
+                .setMessage(R.string.download_blob_not_possible)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
+        if (url.contains(".m3u8") || url.contains(".mpd")) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.download)
+                .setMessage(R.string.download_stream_not_possible)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
+        val label = when (kind) {
+            "image" -> getString(R.string.download_image)
+            "video" -> getString(R.string.download_video)
+            "audio" -> getString(R.string.download_audio)
+            else -> getString(R.string.download_file)
+        }
+        val items = arrayOf(
+            label,
+            getString(R.string.open_in_new_tab),
+            getString(R.string.copy_link),
+            getString(R.string.share)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(if (kind == "link") getString(R.string.link_actions) else getString(R.string.download))
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> startDownload(url, Settings.MOBILE_UA, null, null)
+                    1 -> newTab(url)
+                    2 -> {
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("url", url))
+                        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+                    }
+                    3 -> {
+                        val intent = Intent(Intent.ACTION_SEND)
+                        intent.type = "text/plain"
+                        intent.putExtra(Intent.EXTRA_TEXT, url)
+                        startActivity(Intent.createChooser(intent, getString(R.string.share_via)))
+                    }
+                }
+            }
+            .show()
     }
 
     private fun toggleDesktop() {
@@ -653,18 +739,18 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     }
 
     private fun enqueueDownload(url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
-        try {
-            val request = DownloadManager.Request(Uri.parse(url))
-            request.setMimeType(mimeType)
-            if (userAgent != null) request.addRequestHeader("User-Agent", userAgent)
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            val name = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
+        val id = Downloads.enqueue(
+            this,
+            url,
+            userAgent ?: Settings.MOBILE_UA,
+            contentDisposition,
+            mimeType,
+            activeTab?.webView?.url
+        )
+        if (id != null) {
             Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
-        } catch (e: Throwable) {
-            Toast.makeText(this, R.string.page_not_supported, Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, R.string.download_failed_retry, Toast.LENGTH_LONG).show()
         }
     }
 
