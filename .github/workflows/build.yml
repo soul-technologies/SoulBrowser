@@ -77,10 +77,27 @@ jobs:
           retention-days: 30
 
   screenshots:
-    name: Screenshots and the self-check on an Android 10 emulator
+    name: Self-check on Android API ${{ matrix.api }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    continue-on-error: ${{ matrix.soft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            profile: pixel_2
+            soft: false
+          - api: 29
+            profile: pixel_2
+            soft: false
+          - api: 33
+            profile: pixel_5
+            soft: false
+          - api: 35
+            profile: pixel_6
+            soft: true
     steps:
       - uses: actions/checkout@v4
 
@@ -97,21 +114,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run the app on the emulator
+      - name: Run the app on Android API ${{ matrix.api }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: ${{ matrix.profile }}
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096
-          script: bash tools/shots.sh
+          script: bash tools/shots.sh shots/api-${{ matrix.api }}
 
-      - name: Upload the screenshots
+      - name: Upload what this Android version showed
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SoulBrowser-screenshots
-          path: shots/
+          name: SoulBrowser-screenshots-api-${{ matrix.api }}
+          path: shots/api-${{ matrix.api }}/
           retention-days: 30
