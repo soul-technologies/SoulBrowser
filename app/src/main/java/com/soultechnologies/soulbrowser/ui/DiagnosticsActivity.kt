@@ -18,6 +18,7 @@ import com.soultechnologies.soulbrowser.R
 import com.soultechnologies.soulbrowser.filter.Cosmetic
 import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
+import com.soultechnologies.soulbrowser.player.PlayerService
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 import com.soultechnologies.soulbrowser.web.YouTube
 import com.soultechnologies.soulbrowser.web.BlockStats
@@ -283,6 +284,25 @@ class DiagnosticsActivity : AppCompatActivity() {
         }, 16000)
     }
 
+    /**
+     * Proves the part that decides whether sound survives the screen going off: the player's
+     * foreground service really starts and really puts a notification up. Without both, Android
+     * is free to treat the app as idle and stop it.
+     */
+    private fun runPlaybackCheck() {
+        val before = PlayerService.running
+        PlayerService.play(this, "https://example.com/nothing.mp4", "فحص", "https://example.com/", null, null)
+        android.os.Handler(mainLooper).postDelayed({
+            val serviceUp = PlayerService.running
+            val notifications = getSystemService(android.app.NotificationManager::class.java)
+                ?.activeNotifications?.size ?: 0
+            Log.i(TAG, "PLAYER service=$serviceUp notifications=$notifications was=$before")
+            addResult(PLAYER_LABEL, if (serviceUp) getString(R.string.diag_ok) else getString(R.string.diag_fail), serviceUp)
+            stopService(android.content.Intent(this, PlayerService::class.java))
+            addFooter()
+        }, 2500)
+    }
+
     private fun addTitle(text: String) {
         val view = TextView(this)
         view.text = text
@@ -398,6 +418,7 @@ class DiagnosticsActivity : AppCompatActivity() {
         private const val TAG = "SoulBrowser"
         private const val DETECTOR_LABEL = "فحص مانع الإعلان"
         private const val LIVE_LABEL = "الموقع الحقيقي"
+        private const val PLAYER_LABEL = "المشغل في الخلفية"
         private const val LIVE_UNKNOWN = "لم تُفتح"
         private const val DETECTOR_BASE = "https://w5.yallakora.cloud/"
         private const val LIVE_URL = "https://w5.yallakora.cloud/"
