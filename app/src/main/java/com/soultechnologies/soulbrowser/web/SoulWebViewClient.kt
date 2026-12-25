@@ -46,7 +46,21 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         }
         if (engine.shouldBlock(url, pageUrl)) {
             BlockStats.add()
-            return BlockResponder.responseFor(url)
+            // The request's own headers say what it is; the URL alone does not always.
+            val headers = request.requestHeaders
+            return BlockResponder.responseFor(
+                url,
+                header(headers, "Accept"),
+                header(headers, "Sec-Fetch-Dest")
+            )
+        }
+        return null
+    }
+
+    private fun header(headers: Map<String, String>?, name: String): String? {
+        if (headers == null) return null
+        for ((key, value) in headers) {
+            if (key.equals(name, ignoreCase = true)) return value
         }
         return null
     }
