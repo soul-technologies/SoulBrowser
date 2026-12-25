@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     private lateinit var forwardButton: ImageButton
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
+    private lateinit var blockStatus: TextView
 
     private var pendingDownload: Array<String>? = null
 
@@ -120,6 +121,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         forwardButton = findViewById(R.id.btnForward)
         findBar = findViewById(R.id.findBar)
         findInput = findViewById(R.id.findInput)
+        blockStatus = findViewById(R.id.blockStatus)
 
         backButton.setOnClickListener { activeTab?.webView?.let { if (it.canGoBack()) it.goBack() } }
         forwardButton.setOnClickListener { activeTab?.webView?.let { if (it.canGoForward()) it.goForward() } }
@@ -372,6 +374,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         activeTab?.url = url
         if (!address.hasFocus()) address.setText(displayAddress(url))
         updateNavigation()
+        updateBlockStatus()
     }
 
     override fun onPageFinished(url: String, title: String) {
@@ -485,7 +488,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         popup.menu.add(0, 8, 7, getString(R.string.add_bookmark))
         popup.menu.add(0, 9, 8, getString(R.string.share))
         popup.menu.add(0, 10, 9, getString(R.string.home))
-        popup.menu.add(0, 14, 10, getString(R.string.downloads))
+        popup.menu.add(0, 15, 10, if (isCurrentSitePaused()) getString(R.string.block_resume_here) else getString(R.string.block_pause_here))
+        popup.menu.add(0, 14, 11, getString(R.string.downloads))
         popup.menu.add(0, 11, 11, getString(R.string.settings))
         popup.menu.add(0, 12, 11, getString(R.string.diagnostics))
         popup.menu.add(0, 13, 12, getString(R.string.about))
@@ -513,7 +517,36 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             12 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
             13 -> showAbout()
             14 -> startActivity(Intent(this, DownloadsActivity::class.java))
+            15 -> toggleSiteBlocking()
         }
+    }
+
+    private fun currentHost(): String? {
+        val url = activeTab?.webView?.url ?: return null
+        if (!url.startsWith("http")) return null
+        return com.soultechnologies.soulbrowser.filter.FilterEngine.hostOf(url)
+    }
+
+    private fun isCurrentSitePaused(): Boolean = settings.isPaused(currentHost())
+
+    /** Turns the blocking off for this site only, and says so on the screen while it is off. */
+    private fun toggleSiteBlocking() {
+        val host = currentHost() ?: return
+        val paused = !settings.isPaused(host)
+        settings.setPaused(host, paused)
+        updateBlockStatus()
+        activeTab?.webView?.reload()
+        Toast.makeText(
+            this,
+            if (paused) R.string.block_paused_toast else R.string.block_resumed_toast,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun updateBlockStatus() {
+        val paused = isCurrentSitePaused()
+        blockStatus.visibility = if (paused) View.VISIBLE else View.GONE
+        blockStatus.text = getString(R.string.block_paused_banner)
     }
 
     /** Long press on an image, a media element or a file link. */
