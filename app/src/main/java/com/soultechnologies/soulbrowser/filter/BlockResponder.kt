@@ -15,6 +15,31 @@ object BlockResponder {
 
     private const val TRANSPARENT_GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
     private val EMPTY = ByteArray(0)
+
+    /**
+     * What a blocked ad script answers with.
+     *
+     * An empty script makes a page that checks "did my ad code define googletag / adsbygoogle"
+     * believe the blocker is running. This stub is a valid script that defines exactly what such
+     * a check looks for, so the page finds its globals and carries on.
+     */
+    private val SCRIPT_STUB: ByteArray = (
+        "(function(){" +
+            "window.googletag=window.googletag||{cmd:[],apiReady:true,pubadsReady:true," +
+            "pubads:function(){return{addEventListener:function(){},refresh:function(){},getSlots:function(){return[]}}}," +
+            "defineSlot:function(){return{addService:function(){return this}}}," +
+            "enableServices:function(){},display:function(){},destroySlots:function(){}};" +
+            "window.adsbygoogle=window.adsbygoogle||[];" +
+            "if(typeof window.adsbygoogle.push!=='function'){window.adsbygoogle.push=function(){}};" +
+            "if(typeof window.canRunAds==='undefined'){window.canRunAds=true;}" +
+            "if(typeof window.isAdBlockActive==='undefined'){window.isAdBlockActive=false;}" +
+            "if(!window.blockAdBlock){window.blockAdBlock={parse:function(){},check:function(){return false},clear:function(){}}}" +
+            "})();"
+        ).toByteArray()
+
+    private val FRAME_STUB: ByteArray =
+        "<!doctype html><html><body><div class=\"ad-slot\" style=\"width:300px;height:250px\"></div></body></html>"
+            .toByteArray()
     private val GIF: ByteArray by lazy { Base64.decode(TRANSPARENT_GIF, Base64.DEFAULT) }
 
     fun responseFor(url: String): WebResourceResponse {
@@ -22,7 +47,13 @@ object BlockResponder {
         val headers = HashMap<String, String>()
         headers["Access-Control-Allow-Origin"] = "*"
         headers["Cache-Control"] = "no-store"
-        val body = if (mime.startsWith("image/")) GIF else EMPTY
+        val body = when {
+            mime.startsWith("image/") -> GIF
+            mime.contains("javascript") -> SCRIPT_STUB
+            mime == "text/html" -> FRAME_STUB
+            mime.contains("json") -> "{}".toByteArray()
+            else -> EMPTY
+        }
         val encoding = when {
             mime.startsWith("text/") -> "UTF-8"
             mime.contains("javascript") -> "UTF-8"
