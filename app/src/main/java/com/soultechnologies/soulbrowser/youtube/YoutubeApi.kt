@@ -1,0 +1,112 @@
+package com.soultechnologies.soulbrowser.youtube
+
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.stream.AudioStream
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.VideoStream
+
+/**
+ * YouTube without youtube.com.
+ *
+ * Nothing here loads a YouTube page into a browser: the extractor asks YouTube for the data, and
+ * the app plays the stream itself. That is what makes the background playback real, the ads
+ * absent and the download possible. It is also the part that can break when YouTube changes
+ * something, so every call returns a reason instead of throwing at the screen.
+ */
+object YoutubeApi {
+
+    data class Item(
+        val url: String,
+        val title: String,
+        val channel: String,
+        val durationSeconds: Long,
+        val thumbnail: String?
+    )
+
+    /** What the player needs: one video stream, one audio stream, and what to call it. */
+    data class Playable(
+        val title: String,
+        val uploader: String,
+        val videoUrl: String?,
+        val audioUrl: String?,
+        val videoOnlyUrl: String?,
+        val isLive: Boolean,
+        val durationSeconds: Long
+    )
+
+    sealed class Result<out T> {
+        data class Ok<T>(val value: T) : Result<T>()
+
+        /** [reason] is the raw cause; the screens turn it into one plain Arabic line. */
+        data class Failed(val reason: String) : Result<Nothing>()
+    }
+
+    @Volatile
+    private var started = false
+
+    fun init() {
+        if (started) return
+        synchronized(this) {
+            if (started) return
+            NewPipe.init(YtDownloader())
+            started = true
+        }
+    }
+
+    fun search(query: String): Result<List<Item>> = try {
+        init()
+        val extractor = ServiceList.YouTube.getSearchExtractor(query)
+        val page = extractor.initialPage
+        val items = page.items
+            .filterIsInstance<StreamInfoItem>()
+            .map { item ->
+                Item(
+                    url = item.url ?: "",
+                    title = item.name ?: "",
+                    channel = item.uploaderName ?: "",
+                    durationSeconds = item.duration,
+                    thumbnail = item.thumbnails.firstOrNull()?.url
+                )
+            }
+            .filter { it.url.isNotBlank() }
+        Result.Ok(items)
+    } catch (e: Throwable) {
+        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""))
+    }
+
+    fun resolve(videoUrl: String): Result<Playable> = try {
+        init()
+        val info = StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
+        val progressive = pickProgressive(info.videoStreams)
+        val videoOnly = pickVideoOnly(info.videoOnlyStreams)
+        val audio = pickAudio(info.audioStreams)
+        Result.Ok(
+            Playable(
+                title = info.name ?: "",
+                uploader = info.uploaderName ?: "",
+                videoUrl = progressive?.url,
+                audioUrl = audio?.url,
+                videoOnlyUrl = videoOnly?.url,
+                isLive = info.isLive,
+                durationSeconds = info.duration
+            )
+        )
+    } catch (e: Throwable) {
+        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""))
+    }
+
+    /** A stream that already carries picture and sound, so it needs no merging. */
+    private fun pickProgressive(streams: List<VideoStream>): VideoStream? =
+        streams.filter { it.isUrl && it.url != null }
+            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+
+    private fun pickVideoOnly(streams: List<VideoStream>): VideoStream? =
+        streams.filter { it.isUrl && it.url != null }
+            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+
+    private fun pickAudio(streams: List<AudioStream>): AudioStream? =
+        streams.filter { it.isUrl && it.url != null }
+            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+}
