@@ -111,4 +111,11 @@
     <string name="block_paused_banner">Blocking is off on this site - turn it back on from the menu</string>
     <string name="block_paused_toast">Blocking is off on this site only</string>
     <string name="block_resumed_toast">Blocking is back on</string>
+    <string name="playback_playing">Playing now</string>
+    <string name="playback_paused">Paused</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_stop">Stop</string>
+    <string name="playback_channel">Background playback</string>
+    <string name="playback_pip">Small screen</string>
 </resources>
