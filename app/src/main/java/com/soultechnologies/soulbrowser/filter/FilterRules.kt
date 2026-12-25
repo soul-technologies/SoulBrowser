@@ -84,6 +84,28 @@ object FilterParser {
         )
     }
 
+    /** Combines the compiled list with a small hand-kept one, so an update cannot lose it. */
+    fun merge(a: FilterRules, b: FilterRules): FilterRules {
+        val paths = HashMap<String, MutableList<String>>(a.pathRules.size + b.pathRules.size)
+        for ((k, v) in a.pathRules) paths[k] = ArrayList(v)
+        for ((k, v) in b.pathRules) paths.getOrPut(k) { ArrayList(2) }.addAll(v)
+        val pathExceptions = HashMap<String, MutableList<String>>(a.pathExceptions.size + b.pathExceptions.size)
+        for ((k, v) in a.pathExceptions) pathExceptions[k] = ArrayList(v)
+        for ((k, v) in b.pathExceptions) pathExceptions.getOrPut(k) { ArrayList(2) }.addAll(v)
+        val cosmeticByDomain = HashMap<String, MutableList<String>>(a.cosmeticByDomain.size + b.cosmeticByDomain.size)
+        for ((k, v) in a.cosmeticByDomain) cosmeticByDomain[k] = ArrayList(v)
+        for ((k, v) in b.cosmeticByDomain) cosmeticByDomain.getOrPut(k) { ArrayList(2) }.addAll(v)
+        return FilterRules(
+            hosts = a.hosts + b.hosts,
+            thirdPartyHosts = a.thirdPartyHosts + b.thirdPartyHosts,
+            exceptions = a.exceptions + b.exceptions,
+            pathRules = paths,
+            pathExceptions = pathExceptions,
+            cosmetic = a.cosmetic + b.cosmetic,
+            cosmeticByDomain = cosmeticByDomain
+        )
+    }
+
     private fun addPairRule(line: String, into: HashMap<String, MutableList<String>>) {
         val bar = line.indexOf('|')
         if (bar <= 0 || bar >= line.length - 1) return
@@ -107,15 +129,17 @@ class FilterEngine(val rules: FilterRules) {
         val host = hostOf(url) ?: return false
         if (host.isEmpty()) return false
         val pageHost = pageUrl?.let { hostOf(it) }
-        // The page's own host is never blocked: that would break the page itself.
-        if (pageHost != null && pageHost == host) return false
         if (suffixMatch(host, rules.exceptions)) return false
 
         val path = pathOf(url)
         if (path != null && hasPathRule(host, path, rules.pathExceptions)) return false
+        // A path rule is how a site's own ad endpoints are named (YouTube's /api/stats/ads is on
+        // youtube.com itself), so path rules are checked before the same-host guard below.
+        if (path != null && hasPathRule(host, path, rules.pathRules)) return true
+        // Otherwise the page's own host is never blocked: that would break the page itself.
+        if (pageHost != null && pageHost == host) return false
         if (suffixMatch(host, rules.hosts)) return true
         if (suffixMatch(host, rules.thirdPartyHosts) && isThirdParty(host, pageHost)) return true
-        if (path != null && hasPathRule(host, path, rules.pathRules)) return true
         return false
     }
 
