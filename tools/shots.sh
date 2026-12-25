@@ -46,6 +46,11 @@ grep -A60 'shouldInterceptRequestFromNative' "$OUT"/logcat.txt | head -80 || tru
 echo "=== what the app itself logged ==="
 grep -E 'SoulBrowser|chromium' "$OUT"/logcat.txt | tail -40 || true
 
+# A check that never reports is worse than no check: the live-site probe must say something.
+if ! grep -qE 'LIVE popup=(clean|unknown|popup)' "$OUT"/logcat.txt; then
+  echo "FAIL: the live-site probe never reported a verdict"
+  failed=1
+fi
 if ! grep -q 'PLAYER service=true' "$OUT"/logcat.txt; then
   echo "FAIL: the player's foreground service did not start on this Android version"
   failed=1
