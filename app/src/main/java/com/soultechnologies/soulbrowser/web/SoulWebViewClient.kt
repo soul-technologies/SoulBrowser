@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import com.soultechnologies.soulbrowser.data.Settings
 import com.soultechnologies.soulbrowser.filter.BlockResponder
 import com.soultechnologies.soulbrowser.filter.Cosmetic
+import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
 
 /**
@@ -35,6 +36,8 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         if (request.isForMainFrame) return null
         if (!url.startsWith("http", ignoreCase = true)) return null
         if (!settings.adBlock) return null
+        // A site he paused stays untouched, whatever the rules say.
+        if (paused(view.url)) return null
         val engine = FilterRepository.get(context).engine ?: return null
         val pageUrl = try {
             view.url
@@ -99,12 +102,18 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         view.postDelayed({ inject(view, url) }, 2600)
     }
 
+    private fun paused(pageUrl: String?): Boolean {
+        val host = FilterEngine.hostOf(pageUrl ?: return false) ?: return false
+        return settings.isPaused(host)
+    }
+
     /**
      * The YouTube player's ad surface, injected as early as the WebView allows so the response
      * wrappers are in place before the player asks for its player response.
      */
     private fun injectYouTube(view: WebView, url: String) {
         if (!settings.adBlock || !settings.youtubeFix) return
+        if (paused(url)) return
         if (!YouTube.isYouTube(url)) return
         try {
             view.evaluateJavascript(YouTube.SCRIPT, null)
@@ -117,6 +126,7 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
     private fun inject(view: WebView, url: String) {
         if (!url.startsWith("http", ignoreCase = true)) return
         if (!settings.adBlock || !settings.cosmetic) return
+        if (paused(url)) return
         val engine = FilterRepository.get(context).engine ?: return
         val script = Cosmetic.script(engine.cosmeticFor(url))
         try {
