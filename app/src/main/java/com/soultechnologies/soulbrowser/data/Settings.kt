@@ -11,6 +11,10 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("adblock", true)
         set(value) = prefs.edit().putBoolean("adblock", value).apply()
 
+    var youtubeFix: Boolean
+        get() = prefs.getBoolean("yt_fix", true)
+        set(value) = prefs.edit().putBoolean("yt_fix", value).apply()
+
     var cosmetic: Boolean
         get() = prefs.getBoolean("cosmetic", true)
         set(value) = prefs.edit().putBoolean("cosmetic", value).apply()
