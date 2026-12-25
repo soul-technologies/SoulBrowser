@@ -74,4 +74,35 @@
     <string name="diag_note">This checks the filter rules the app has right now. Requests are tested without opening the network.</string>
 
     <string name="about_body">SoulBrowser — a light browser, with the blocking inside the app, not outside it.\n\nAHMED ADEL\nSoul Technologies\n\nVersion %1$s</string>
+
+    <string name="download">Download</string>
+    <string name="downloads">Downloads</string>
+    <string name="download_image">Download image</string>
+    <string name="download_file">Download file</string>
+    <string name="download_video">Download video</string>
+    <string name="download_audio">Download audio</string>
+    <string name="open_in_new_tab">Open in a new tab</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copied">Copied</string>
+    <string name="link_actions">Link</string>
+    <string name="download_blob_not_possible">This file exists only inside the page (a blob), and no browser can save it as a file. Use the site's own download button if it has one.</string>
+    <string name="download_stream_not_possible">This video is sent as segments (a stream) and does not come down as one file from a browser.</string>
+    <string name="downloads_empty">No downloads yet</string>
+    <string name="download_done">Done · %1$s</string>
+    <string name="download_failed">Failed · %1$s</string>
+    <string name="download_progress">%1$d%% · %2$s</string>
+    <string name="download_running">Downloading · %1$s</string>
+    <string name="open">Open</string>
+    <string name="retry">Retry</string>
+    <string name="cancel">Cancel</string>
+    <string name="download_cancelled">Cancelled</string>
+    <string name="download_no_app">No app on the phone can open this file</string>
+    <string name="download_still_running">Still downloading</string>
+    <string name="download_failed_retry">Could not start the download. Try again.</string>
+    <string name="download_reason_no_space">Not enough space</string>
+    <string name="download_reason_network">Network problem</string>
+    <string name="download_reason_file">File problem</string>
+    <string name="download_reason_resume">Could not resume where it stopped</string>
+    <string name="download_reason_unknown">Unknown reason</string>
+    <string name="download_reason_http">The site answered with an error (%1$s)</string>
 </resources>
