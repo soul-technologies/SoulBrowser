@@ -1,0 +1,111 @@
+package com.soultechnologies.soulbrowser.web
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import com.soultechnologies.soulbrowser.data.Settings
+import com.soultechnologies.soulbrowser.filter.BlockResponder
+import com.soultechnologies.soulbrowser.filter.Cosmetic
+import com.soultechnologies.soulbrowser.filter.FilterRepository
+
+/**
+ * The network side of the blocking: every request the page makes passes here first, and an ad
+ * or tracker request is answered by the app itself instead of going out to the network.
+ *
+ * Nothing outside the app changes: no VPN, no DNS, no proxy. A site has nothing to notice
+ * except an ad that came back empty.
+ */
+class SoulWebViewClient(private val context: Context, private val callbacks: Callbacks) : WebViewClient() {
+
+    interface Callbacks {
+        fun onPageStarted(url: String)
+        fun onPageFinished(url: String, title: String)
+        fun onAppScheme(url: String): Boolean
+    }
+
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        val url = request.url?.toString() ?: return null
+        if (request.isForMainFrame) return null
+        if (!url.startsWith("http", ignoreCase = true)) return null
+        val settings = Settings(context)
+        if (!settings.adBlock) return null
+        val engine = FilterRepository.get(context).engine ?: return null
+        val pageUrl = try {
+            view.url
+        } catch (e: Throwable) {
+            null
+        }
+        if (engine.shouldBlock(url, pageUrl)) {
+            BlockStats.add()
+            return BlockResponder.responseFor(url)
+        }
+        return null
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url?.toString() ?: return false
+        return handle(url)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+        return handle(url)
+    }
+
+    private fun handle(url: String): Boolean {
+        if (url.startsWith("soulbrowser://")) {
+            return callbacks.onAppScheme(url)
+        }
+        if (url.startsWith("http://") || url.startsWith("https://") ||
+            url.startsWith("about:") || url.startsWith("file://") || url.startsWith("data:")
+        ) {
+            return false
+        }
+        // mailto:, tel:, intent:, market: ... hand them to the phone.
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        } catch (e: Throwable) {
+            true
+        }
+    }
+
+    override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+        super.onPageStarted(view, url, favicon)
+        callbacks.onPageStarted(url)
+        inject(view, url)
+    }
+
+    override fun onPageCommitVisible(view: WebView, url: String) {
+        super.onPageCommitVisible(view, url)
+        inject(view, url)
+    }
+
+    override fun onPageFinished(view: WebView, url: String) {
+        super.onPageFinished(view, url)
+        callbacks.onPageFinished(url, view.title ?: "")
+        inject(view, url)
+        view.postDelayed({ inject(view, url) }, 900)
+        view.postDelayed({ inject(view, url) }, 2600)
+    }
+
+    /** Runs the element rules in the page: empties ad slots, leaves the bait in place. */
+    private fun inject(view: WebView, url: String) {
+        if (!url.startsWith("http", ignoreCase = true)) return
+        val settings = Settings(context)
+        if (!settings.adBlock || !settings.cosmetic) return
+        val engine = FilterRepository.get(context).engine ?: return
+        val script = Cosmetic.script(engine.cosmeticFor(url))
+        try {
+            view.evaluateJavascript(script, null)
+        } catch (e: Throwable) {
+            // A page that is going away mid-injection is not a problem.
+        }
+    }
+}

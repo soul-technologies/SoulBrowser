@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SoulBrowser" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/soul_bar</item>
+        <item name="colorPrimaryDark">@color/soul_bg</item>
+        <item name="colorAccent">@color/soul_accent</item>
+        <item name="android:windowBackground">@color/soul_bg</item>
+        <item name="android:textColorPrimary">@color/soul_text</item>
+        <item name="android:textColorSecondary">@color/soul_text_dim</item>
+        <item name="android:statusBarColor">@color/soul_bg</item>
+        <item name="android:navigationBarColor">@color/soul_bg</item>
+    </style>
+</resources>

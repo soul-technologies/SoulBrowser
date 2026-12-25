@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SoulBrowser</string>
+    <string name="search_hint">Search or type an address</string>
+    <string name="back">Back</string>
+    <string name="forward">Forward</string>
+    <string name="menu">Menu</string>
+    <string name="tabs">Tabs</string>
+    <string name="new_tab">New tab</string>
+    <string name="close_tab">Close tab</string>
+    <string name="close">Close</string>
+    <string name="reload">Reload</string>
+    <string name="share">Share link</string>
+    <string name="find_in_page">Find in page</string>
+    <string name="find_hint">Find text on this page</string>
+    <string name="find_next">Next</string>
+    <string name="find_prev">Previous</string>
+    <string name="desktop_site">Desktop site</string>
+    <string name="mobile_site">Mobile site</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="history">History</string>
+    <string name="settings">Settings</string>
+    <string name="diagnostics">Self-check</string>
+    <string name="about">About</string>
+    <string name="home">Home</string>
+    <string name="add_bookmark">Add bookmark</string>
+    <string name="remove_bookmark">Remove bookmark</string>
+    <string name="bookmark_added">Bookmark added</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="no_history">No history yet</string>
+    <string name="no_bookmarks">No bookmarks yet</string>
+    <string name="delete">Delete</string>
+    <string name="clear_history">Clear history</string>
+    <string name="download_started">Download started</string>
+    <string name="share_via">Share via</string>
+    <string name="page_not_supported">This link cannot open inside the app</string>
+    <string name="exit">Exit</string>
+    <string name="share_link">Link</string>
+
+    <string name="settings_block_ads">Block ads and trackers</string>
+    <string name="settings_block_ads_hint">Blocking happens inside the app, so there is no VPN or DNS for a site to detect</string>
+    <string name="settings_cosmetic">Empty ad slots without removing them</string>
+    <string name="settings_cosmetic_hint">Leaves the ad slot in the page, empty, instead of hiding it, so most anti-adblock checks see nothing</string>
+    <string name="settings_third_party_cookies">Block third-party cookies</string>
+    <string name="settings_third_party_cookies_hint">Stops other sites tracking you as you browse</string>
+    <string name="settings_clear_exit">Clear cookies and data on exit</string>
+    <string name="settings_desktop">Open sites in desktop mode</string>
+    <string name="settings_search">Search engine</string>
+    <string name="settings_homepage">Home page</string>
+    <string name="settings_filters">Filter lists</string>
+    <string name="settings_filters_count">Rules loaded: %1$d</string>
+    <string name="settings_update_filters">Update filter lists now</string>
+    <string name="settings_updating">Updating…</string>
+    <string name="settings_updated">Filter lists updated</string>
+    <string name="settings_update_failed">Could not download the lists. Try again when online.</string>
+    <string name="settings_last_update">Last update: %1$s</string>
+    <string name="settings_never">never</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_language">Language</string>
+
+    <string name="diag_title">Blocking self-check</string>
+    <string name="diag_running">Running the checks…</string>
+    <string name="diag_rules">Rules loaded</string>
+    <string name="diag_network">Request blocking</string>
+    <string name="diag_exceptions">Exceptions</string>
+    <string name="diag_cosmetic">Cleaning ad slots in the page</string>
+    <string name="diag_bait">Bait elements visible to sites</string>
+    <string name="diag_ok">OK</string>
+    <string name="diag_fail">Failed</string>
+    <string name="diag_note">This checks the filter rules the app has right now. Requests are tested without opening the network.</string>
+
+    <string name="about_body">SoulBrowser — a light browser, with the blocking inside the app, not outside it.\n\nAHMED ADEL\nSoul Technologies\n\nVersion %1$s</string>
+</resources>

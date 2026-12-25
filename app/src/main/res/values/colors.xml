@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="soul_bg">#0E1620</color>
+    <color name="soul_bar">#141F2B</color>
+    <color name="soul_field">#1E2C3A</color>
+    <color name="soul_text">#EAF2F8</color>
+    <color name="soul_text_dim">#93A6B8</color>
+    <color name="soul_accent">#35D6A4</color>
+    <color name="soul_red">#FF6B6B</color>
+    <color name="soul_white">#FFFFFF</color>
+    <color name="soul_black">#000000</color>
+</resources>

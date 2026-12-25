@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoulBrowser</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 16px 28px; background: #0E1620; color: #EAF2F8;
+    font-family: -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic", sans-serif;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid #35D6A4;
+    position: relative; flex: 0 0 40px;
+  }
+  .mark:before, .mark:after {
+    content: ""; position: absolute; border: 1.6px solid #35D6A4;
+  }
+  .mark:before { inset: 4px 11px; border-radius: 50%; }
+  .mark:after { left: 4px; right: 4px; top: 50%; border-width: 1.6px 0 0 0; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .3px; }
+  .sub { color: #93A6B8; font-size: 12.5px; line-height: 1.7; margin: 4px 0 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  a.tile {
+    display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 14px;
+    background: #141F2B; color: #EAF2F8; text-decoration: none; font-size: 15px;
+    border: 1px solid #1E2C3A;
+  }
+  a.tile span.dot {
+    width: 26px; height: 26px; border-radius: 8px; background: #1E2C3A; color: #35D6A4;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+  .row a {
+    padding: 10px 14px; border-radius: 20px; background: #1E2C3A; color: #35D6A4;
+    text-decoration: none; font-size: 13px;
+  }
+  .note {
+    background: #141F2B; border-radius: 14px; padding: 14px; font-size: 13px; color: #93A6B8;
+    line-height: 1.9; border: 1px solid #1E2C3A;
+  }
+  .note b { color: #EAF2F8; font-weight: 600; }
+  .foot { margin-top: 22px; text-align: center; color: #55697c; font-size: 11.5px; letter-spacing: .4px; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="mark"></div>
+    <h1>SoulBrowser</h1>
+  </div>
+  <div class="sub">اكتب فوق في الشريط، أو دوس على حاجة من اللي تحت.</div>
+
+  <div class="grid">
+    <a class="tile" href="https://www.google.com/"><span class="dot">G</span> جوجل</a>
+    <a class="tile" href="https://www.youtube.com/"><span class="dot">▶</span> يوتيوب</a>
+    <a class="tile" href="https://www.facebook.com/"><span class="dot">f</span> فيسبوك</a>
+    <a class="tile" href="https://web.whatsapp.com/"><span class="dot">✆</span> واتساب ويب</a>
+    <a class="tile" href="https://ar.wikipedia.org/"><span class="dot">W</span> ويكيبيديا</a>
+    <a class="tile" href="https://github.com/soul-technologies"><span class="dot">⌘</span> GitHub</a>
+  </div>
+
+  <div class="row">
+    <a href="soulbrowser://bookmarks">المفضلة</a>
+    <a href="soulbrowser://history">السجل</a>
+    <a href="soulbrowser://settings">الإعدادات</a>
+    <a href="soulbrowser://diagnostics">الفحص</a>
+  </div>
+
+  <div class="note">
+    <b>الحجب جوّه التطبيق مش برّاه.</b><br>
+    مفيش VPN ولا تغيير DNS، فمفيش حاجة المواقع تقدر تشوفها. الطلبات بتاعة الإعلانات والمتتبعات
+    بتتقفل جوه المتصفح نفسه، والمكان بتاعها بيفضل موجود فاضي عشان الصفحة متحسّش بالفرق.
+  </div>
+
+  <div class="foot">AHMED ADEL · Soul Technologies</div>
+</body>
+</html>

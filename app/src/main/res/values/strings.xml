@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SoulBrowser</string>
+    <string name="search_hint">ابحث أو اكتب عنوان الموقع</string>
+    <string name="back">رجوع</string>
+    <string name="forward">تقدّم</string>
+    <string name="menu">القائمة</string>
+    <string name="tabs">التبويبات</string>
+    <string name="new_tab">تبويب جديد</string>
+    <string name="close_tab">إغلاق التبويب</string>
+    <string name="close">إغلاق</string>
+    <string name="reload">تحديث الصفحة</string>
+    <string name="share">مشاركة الرابط</string>
+    <string name="find_in_page">بحث في الصفحة</string>
+    <string name="find_hint">اكتب كلمة للبحث عنها</string>
+    <string name="find_next">التالي</string>
+    <string name="find_prev">السابق</string>
+    <string name="desktop_site">نسخة الكمبيوتر</string>
+    <string name="mobile_site">نسخة الموبايل</string>
+    <string name="bookmarks">المفضلة</string>
+    <string name="history">السجل</string>
+    <string name="settings">الإعدادات</string>
+    <string name="diagnostics">الفحص</string>
+    <string name="about">عن التطبيق</string>
+    <string name="home">الصفحة الرئيسية</string>
+    <string name="add_bookmark">أضف للمفضلة</string>
+    <string name="remove_bookmark">شيل من المفضلة</string>
+    <string name="bookmark_added">اتضافت للمفضلة</string>
+    <string name="bookmark_removed">اتشالت من المفضلة</string>
+    <string name="no_history">مفيش سجل لسه</string>
+    <string name="no_bookmarks">مفيش مفضلة لسه</string>
+    <string name="delete">حذف</string>
+    <string name="clear_history">امسح السجل</string>
+    <string name="download_started">التحميل بدأ</string>
+    <string name="share_via">شارك عن طريق</string>
+    <string name="page_not_supported">الرابط ده مش بيفتح جوّه التطبيق</string>
+    <string name="exit">خروج</string>
+    <string name="share_link">رابط</string>
+
+    <string name="settings_block_ads">حجب الإعلانات والمتتبعات</string>
+    <string name="settings_block_ads_hint">الحجب بيحصل جوّه التطبيق نفسه، فمفيش VPN ولا DNS يتكشف</string>
+    <string name="settings_cosmetic">تنضيف مكان الإعلان من غير ما أشيله</string>
+    <string name="settings_cosmetic_hint">يسيب مكان الإعلان فاضي بدل ما يخفيه، عشان مواقع كتير متعرفش إن الحجب شغال</string>
+    <string name="settings_third_party_cookies">منع كوكيز الطرف التالت</string>
+    <string name="settings_third_party_cookies_hint">يمنع مواقع تانية تتابعك وانت بتتنقل</string>
+    <string name="settings_clear_exit">امسح الكوكيز والبيانات عند الخروج</string>
+    <string name="settings_desktop">افتح المواقع بنسخة الكمبيوتر</string>
+    <string name="settings_search">محرك البحث</string>
+    <string name="settings_homepage">الصفحة الرئيسية</string>
+    <string name="settings_filters">قوائم الحجب</string>
+    <string name="settings_filters_count">عدد القواعد المحمّلة: %1$d</string>
+    <string name="settings_update_filters">حدّث قوائم الحجب دلوقتي</string>
+    <string name="settings_updating">بيحدّث…</string>
+    <string name="settings_updated">اتحدّثت القوائم</string>
+    <string name="settings_update_failed">مقدرتش أحمّل القوائم، جرّب تاني وانت متصل</string>
+    <string name="settings_last_update">آخر تحديث: %1$s</string>
+    <string name="settings_never">لسه محصلش</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_language">اللغة</string>
+
+    <string name="diag_title">فحص الحجب</string>
+    <string name="diag_running">بيجري الفحص…</string>
+    <string name="diag_rules">القواعد المحمّلة</string>
+    <string name="diag_network">حجب الطلبات</string>
+    <string name="diag_exceptions">الاستثناءات</string>
+    <string name="diag_cosmetic">تنضيف الإعلانات في الصفحة</string>
+    <string name="diag_bait">عناصر الطُعم ظاهرة للمواقع</string>
+    <string name="diag_ok">تمام</string>
+    <string name="diag_fail">فشل</string>
+    <string name="diag_note">الفحص ده بيشتغل على قواعد الحجب الموجودة في التطبيق دلوقتي، وبيختبر الطلبات من غير ما يفتح الإنترنت.</string>
+
+    <string name="about_body">SoulBrowser — متصفح خفيف، والحجب جوّاه مش برّاه.\n\nAHMED ADEL\nSoul Technologies\n\nالإصدار %1$s</string>
+</resources>
