@@ -41,6 +41,8 @@
     <string name="settings_block_ads_hint">الحجب بيحصل جوّه التطبيق نفسه، فمفيش VPN ولا DNS يتكشف</string>
     <string name="settings_cosmetic">تنضيف مكان الإعلان من غير ما أشيله</string>
     <string name="settings_cosmetic_hint">يسيب مكان الإعلان فاضي بدل ما يخفيه، عشان مواقع كتير متعرفش إن الحجب شغال</string>
+    <string name="settings_youtube">حجب إعلانات يوتيوب</string>
+    <string name="settings_youtube_hint">بيمنع إعلانات يوتيوب اللي بتظهر قبل الفيديو وفي نصّه. الإعلانات اللي بتيجي ملزوقة جوّه الفيديو نفسه مفيش متصفح يقدر يشيلها. لو يوتيوب رفض يشغّل الفيديو، اقفل الخيار ده.</string>
     <string name="settings_third_party_cookies">منع كوكيز الطرف التالت</string>
     <string name="settings_third_party_cookies_hint">يمنع مواقع تانية تتابعك وانت بتتنقل</string>
     <string name="settings_clear_exit">امسح الكوكيز والبيانات عند الخروج</string>
@@ -64,6 +66,8 @@
     <string name="diag_network">حجب الطلبات</string>
     <string name="diag_exceptions">الاستثناءات</string>
     <string name="diag_cosmetic">تنضيف الإعلانات في الصفحة</string>
+    <string name="diag_youtube">إعلانات يوتيوب</string>
+    <string name="diag_blocked">طلبات قفلها التطبيق في الجلسة دي: %1$d</string>
     <string name="diag_bait">عناصر الطُعم ظاهرة للمواقع</string>
     <string name="diag_ok">تمام</string>
     <string name="diag_fail">فشل</string>
