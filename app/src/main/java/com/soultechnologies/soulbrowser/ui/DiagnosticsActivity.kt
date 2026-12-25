@@ -322,6 +322,8 @@ class DiagnosticsActivity : AppCompatActivity() {
             // Ask the downloader to leave a trail: if this goes red on YouTube's side, the log
             // must say which requests were made and where the extractor broke.
             YtDownloader.trace = true
+            YtDownloader.clearTrail()
+            val desugared = javaApiProbe()
             var count = -1
             var playable = false
             var broken: String? = null
@@ -335,17 +337,19 @@ class DiagnosticsActivity : AppCompatActivity() {
                         when (val resolved = YoutubeApi.resolve(first.url)) {
                             is YoutubeApi.Result.Ok -> playable = resolved.value.videoUrl != null ||
                                 resolved.value.videoOnlyUrl != null
-                            is YoutubeApi.Result.Failed -> broken = "playable " + resolved.reason
+                            is YoutubeApi.Result.Failed ->
+                                broken = "playable " + resolved.reason + " | " + resolved.trace
                         }
                     }
                 }
-                is YoutubeApi.Result.Failed -> broken = result.reason
+                is YoutubeApi.Result.Failed -> broken = result.reason + " | " + result.trace
             }
+            val trail = YtDownloader.trail
             YtDownloader.trace = false
             runOnUiThread {
-                if (broken != null) {
-                    Log.i(TAG, "YOUTUBE broken=" + broken.take(160))
-                }
+                Log.i(TAG, "DESUGAR ok=$desugared sdk=" + android.os.Build.VERSION.SDK_INT)
+                Log.i(TAG, "YOUTUBE trail=" + trail.take(220))
+                if (broken != null) Log.i(TAG, "YOUTUBE broken=" + broken.take(220))
                 Log.i(TAG, "YOUTUBE results=$count")
                 Log.i(TAG, "YOUTUBE playable=$playable")
                 addResult(YOUTUBE_LABEL, if (count > 0) count.toString() else getString(R.string.diag_fail), count > 0)
@@ -357,6 +361,19 @@ class DiagnosticsActivity : AppCompatActivity() {
                 addFooter()
             }
         }.start()
+    }
+
+    /**
+     * The extractor calls Java methods that Android only added in later versions (List.of,
+     * Map.of, URLEncoder.encode with a charset). The build desugars them; this proves on the
+     * phone itself that the desugaring is really there, instead of assuming it.
+     */
+    private fun javaApiProbe(): Boolean = try {
+        java.net.URLEncoder.encode("a b", java.nio.charset.StandardCharsets.UTF_8) == "a+b" &&
+            java.util.List.of("a").size == 1 &&
+            java.util.Map.of("a", "b")["a"] == "b"
+    } catch (t: Throwable) {
+        false
     }
 
     private fun addTitle(text: String) {
