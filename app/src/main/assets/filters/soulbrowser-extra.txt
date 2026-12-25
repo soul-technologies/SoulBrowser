@@ -1,0 +1,15 @@
+! SoulBrowser hand-kept rules.
+! Kept in its own file so updating the big compiled list cannot lose them.
+[paths]
+www.youtube.com|/api/stats/ads
+www.youtube.com|/pagead/
+www.youtube.com|/get_midroll_info
+www.youtube.com|/api/stats/atr
+www.youtube.com|/ptracking
+m.youtube.com|/api/stats/ads
+m.youtube.com|/pagead/
+m.youtube.com|/get_midroll_info
+m.youtube.com|/api/stats/atr
+m.youtube.com|/ptracking
+music.youtube.com|/api/stats/ads
+music.youtube.com|/get_midroll_info
