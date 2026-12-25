@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -41,8 +42,17 @@ class PlayerService : MediaSessionService() {
             // The service is a foreground service from this moment, not from whenever the player
             // happens to start: that is what keeps the system from treating the app as idle the
             // second he leaves it. It is the same notification the media session will update.
-            startForeground(NOTIFICATION_ID, startNotification(intent.getStringExtra(EXTRA_TITLE)))
-            prepare(intent)
+            try {
+                startForeground(NOTIFICATION_ID, startNotification(intent.getStringExtra(EXTRA_TITLE)))
+                Log.i(TAG, "FOREGROUND ok")
+            } catch (e: Throwable) {
+                Log.e(TAG, "FOREGROUND failed " + e.javaClass.simpleName + ": " + e.message)
+            }
+            try {
+                prepare(intent)
+            } catch (e: Throwable) {
+                Log.e(TAG, "PREPARE failed " + e.javaClass.simpleName + ": " + e.message)
+            }
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -146,6 +156,7 @@ class PlayerService : MediaSessionService() {
 
         const val ACTION_PLAY = "com.soultechnologies.soulbrowser.PLAYER_PLAY"
 
+        private const val TAG = "SoulBrowser"
         private const val CHANNEL = "player"
         private val NOTIFICATION_ID = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
         const val EXTRA_URL = "url"
