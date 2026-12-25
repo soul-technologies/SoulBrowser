@@ -134,4 +134,5 @@
     <string name="player_cannot_play">مش قادر أشغّل الملف ده في المشغل. لو محمي بحقوق أو مشفّر، مفيش مشغل مفتوح بيشغّله.</string>
     <string name="player_open_in_browser">افتح في المتصفح</string>
     <string name="player_retry">جرّب تاني</string>
+    <string name="media_found">فيه فيديو أو صوت في الصفحة دي — دوس هنا تشغّله في المشغل</string>
 </resources>
