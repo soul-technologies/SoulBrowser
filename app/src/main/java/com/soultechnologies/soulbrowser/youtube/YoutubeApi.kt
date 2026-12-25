@@ -89,7 +89,7 @@ object YoutubeApi {
                 videoUrl = progressive?.url,
                 audioUrl = audio?.url,
                 videoOnlyUrl = videoOnly?.url,
-                isLive = info.isLive,
+                isLive = info.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM,
                 durationSeconds = info.duration
             )
         )
