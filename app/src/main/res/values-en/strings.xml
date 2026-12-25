@@ -134,4 +134,5 @@
     <string name="player_cannot_play">This file cannot be played here. If it is protected or encrypted, no open player can play it.</string>
     <string name="player_open_in_browser">Open in browser</string>
     <string name="player_retry">Try again</string>
+    <string name="media_found">This page has video or audio - tap here to play it in the player</string>
 </resources>
