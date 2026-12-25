@@ -39,8 +39,8 @@ class YtDownloader : Downloader() {
             }
             val code = connection.responseCode
             if (trace) {
-                Log.i(TAG, "YTREQ ${request.httpMethod()} ${url.path} -> $code " +
-                    "ua=${if (request.headers()["User-Agent"] != null) "extractor" else "ours"}")
+                trail += "${request.httpMethod()} ${url.path}:$code "
+                Log.i(TAG, "YTREQ ${request.httpMethod()} ${url.path} -> $code")
             }
             val message = connection.responseMessage ?: ""
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
@@ -72,5 +72,13 @@ class YtDownloader : Downloader() {
         /** Set while the self-check runs, so a red gate can show which requests were made. */
         @Volatile
         var trace = false
+
+        /** Every request the check made, in order, so one log line can carry the whole story. */
+        @Volatile
+        var trail = ""
+
+        fun clearTrail() {
+            trail = ""
+        }
     }
 }
