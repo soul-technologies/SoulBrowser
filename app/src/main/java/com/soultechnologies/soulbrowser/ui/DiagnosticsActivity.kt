@@ -19,6 +19,7 @@ import com.soultechnologies.soulbrowser.filter.Cosmetic
 import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
 import com.soultechnologies.soulbrowser.player.PlayerService
+import com.soultechnologies.soulbrowser.youtube.YoutubeApi
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 import com.soultechnologies.soulbrowser.web.YouTube
 import com.soultechnologies.soulbrowser.web.BlockStats
@@ -305,8 +306,44 @@ class DiagnosticsActivity : AppCompatActivity() {
             Log.i(TAG, "PLAYER service=$serviceUp notifications=$notifications was=$before")
             addResult(PLAYER_LABEL, if (serviceUp) getString(R.string.diag_ok) else getString(R.string.diag_fail), serviceUp)
             stopService(android.content.Intent(this, PlayerService::class.java))
-            addFooter()
+            runYoutubeCheck()
         }, 2500)
+    }
+
+    /**
+     * Proves the YouTube path end to end on this phone: the extractor really answers a search.
+     * A count of zero means YouTube changed something or refused the request, and the app would
+     * show its one plain line instead of a list - so this row is the difference between "the mode
+     * works" and "the mode has never been tried".
+     */
+    private fun runYoutubeCheck() {
+        Thread {
+            val result = YoutubeApi.search("test")
+            runOnUiThread {
+                when (result) {
+                    is YoutubeApi.Result.Ok -> {
+                        val count = result.value.size
+                        Log.i(TAG, "YOUTUBE results=$count")
+                        addResult(YOUTUBE_LABEL, count.toString(), count > 0)
+                        val first = result.value.firstOrNull()
+                        if (first == null) {
+                            Log.i(TAG, "YOUTUBE playable=false reason=no-results")
+                        } else {
+                            val resolved = YoutubeApi.resolve(first.url)
+                            val playable = resolved is YoutubeApi.Result.Ok &&
+                                (resolved.value.videoUrl != null || resolved.value.videoOnlyUrl != null)
+                            Log.i(TAG, "YOUTUBE playable=$playable")
+                            addResult(YOUTUBE_PLAY_LABEL, if (playable) getString(R.string.diag_ok) else getString(R.string.diag_fail), playable)
+                        }
+                    }
+                    is YoutubeApi.Result.Failed -> {
+                        Log.i(TAG, "YOUTUBE results=0 reason=" + result.reason.take(120))
+                        addResult(YOUTUBE_LABEL, getString(R.string.diag_fail), false)
+                    }
+                }
+                addFooter()
+            }
+        }.start()
     }
 
     private fun addTitle(text: String) {
@@ -425,6 +462,8 @@ class DiagnosticsActivity : AppCompatActivity() {
         private const val DETECTOR_LABEL = "فحص مانع الإعلان"
         private const val LIVE_LABEL = "الموقع الحقيقي"
         private const val PLAYER_LABEL = "المشغل في الخلفية"
+        private const val YOUTUBE_LABEL = "بحث يوتيوب"
+        private const val YOUTUBE_PLAY_LABEL = "تشغيل فيديو"
         private const val LIVE_UNKNOWN = "لم تُفتح"
         private const val DETECTOR_BASE = "https://w5.yallakora.cloud/"
         private const val LIVE_URL = "https://w5.yallakora.cloud/"
