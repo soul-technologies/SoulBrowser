@@ -41,6 +41,8 @@
     <string name="settings_block_ads_hint">Blocking happens inside the app, so there is no VPN or DNS for a site to detect</string>
     <string name="settings_cosmetic">Empty ad slots without removing them</string>
     <string name="settings_cosmetic_hint">Leaves the ad slot in the page, empty, instead of hiding it, so most anti-adblock checks see nothing</string>
+    <string name="settings_youtube">YouTube ads</string>
+    <string name="settings_youtube_hint">Stops the ads YouTube plays before and during a video. Ads stitched into the video itself cannot be removed by any browser. If YouTube refuses to play a video, turn this off.</string>
     <string name="settings_third_party_cookies">Block third-party cookies</string>
     <string name="settings_third_party_cookies_hint">Stops other sites tracking you as you browse</string>
     <string name="settings_clear_exit">Clear cookies and data on exit</string>
@@ -64,6 +66,8 @@
     <string name="diag_network">Request blocking</string>
     <string name="diag_exceptions">Exceptions</string>
     <string name="diag_cosmetic">Cleaning ad slots in the page</string>
+    <string name="diag_youtube">YouTube ads</string>
+    <string name="diag_blocked">Requests answered by the app this session: %1$d</string>
     <string name="diag_bait">Bait elements visible to sites</string>
     <string name="diag_ok">OK</string>
     <string name="diag_fail">Failed</string>
