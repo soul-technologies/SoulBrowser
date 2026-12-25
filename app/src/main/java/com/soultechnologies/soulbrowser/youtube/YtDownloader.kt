@@ -1,5 +1,6 @@
 package com.soultechnologies.soulbrowser.youtube
 
+import android.util.Log
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
@@ -37,6 +38,10 @@ class YtDownloader : Downloader() {
                 connection.outputStream.use { it.write(data) }
             }
             val code = connection.responseCode
+            if (trace) {
+                Log.i(TAG, "YTREQ ${request.httpMethod()} ${url.path} -> $code " +
+                    "ua=${if (request.headers()["User-Agent"] != null) "extractor" else "ours"}")
+            }
             val message = connection.responseMessage ?: ""
             val stream = if (code >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
@@ -52,8 +57,20 @@ class YtDownloader : Downloader() {
     }
 
     companion object {
-        /** The mobile browser user agent YouTube serves its normal pages to. */
-        const val UA = "Mozilla/5.0 (Linux; Android 10; Redmi Note 7) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        private const val TAG = "SoulBrowser"
+
+        /**
+         * A desktop browser user agent, on purpose.
+         *
+         * The extractor speaks YouTube's desktop web client and reads the desktop pages. Ask
+         * youtube.com for a page as a phone and it redirects to the mobile site, which carries
+         * none of the data the extractor looks for.
+         */
+        const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+        /** Set while the self-check runs, so a red gate can show which requests were made. */
+        @Volatile
+        var trace = false
     }
 }
