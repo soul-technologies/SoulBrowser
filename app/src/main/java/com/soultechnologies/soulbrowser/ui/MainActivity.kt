@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.app.PictureInPictureParams
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -20,6 +21,7 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -29,6 +31,7 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.util.Rational
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -46,7 +49,9 @@ import com.soultechnologies.soulbrowser.data.HistoryStore
 import com.soultechnologies.soulbrowser.data.Settings
 import com.soultechnologies.soulbrowser.data.UrlUtils
 import com.soultechnologies.soulbrowser.downloads.Downloads
+import com.soultechnologies.soulbrowser.playback.PlaybackService
 import com.soultechnologies.soulbrowser.web.MediaScript
+import com.soultechnologies.soulbrowser.web.MediaState
 import com.soultechnologies.soulbrowser.web.SoulChromeClient
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
 
@@ -74,6 +79,13 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
     private lateinit var blockStatus: TextView
+    private lateinit var miniPlayer: View
+    private lateinit var miniTitle: TextView
+    private lateinit var miniToggle: TextView
+    private var playingTab: TabEntry? = null
+    private var playingVideo = false
+    private var playingPaused = false
+    private var playingTitle = ""
 
     private var pendingDownload: Array<String>? = null
 
@@ -122,6 +134,12 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         findBar = findViewById(R.id.findBar)
         findInput = findViewById(R.id.findInput)
         blockStatus = findViewById(R.id.blockStatus)
+        miniPlayer = findViewById(R.id.miniPlayer)
+        miniTitle = findViewById(R.id.miniTitle)
+        miniToggle = findViewById(R.id.miniToggle)
+        miniToggle.setOnClickListener { togglePlayback() }
+        findViewById<TextView>(R.id.miniClose).setOnClickListener { stopPlayback() }
+        findViewById<TextView>(R.id.miniPip).setOnClickListener { enterPip() }
 
         backButton.setOnClickListener { activeTab?.webView?.let { if (it.canGoBack()) it.goBack() } }
         forwardButton.setOnClickListener { activeTab?.webView?.let { if (it.canGoForward()) it.goForward() } }
@@ -201,7 +219,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         val previous = activeTab
         if (previous != null && previous !== tab) {
             previous.webView?.let { wv ->
-                wv.onPause()
+                // A page that is playing is left running; it keeps its sound and its position.
+                if (previous !== playingTab) wv.onPause()
                 webContainer.removeView(wv)
             }
         }
@@ -224,7 +243,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
 
     private fun ensureWebView(tab: TabEntry): WebView {
         tab.webView?.let { return it }
-        val webView = buildWebView()
+        val webView = buildWebView(tab)
+        webView.addJavascriptInterface(MediaBridge(tab.id), MediaState.BRIDGE)
         tab.webView = webView
         val state = tab.savedState
         if (state != null) {
@@ -250,6 +270,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     }
 
     private fun freeze(tab: TabEntry) {
+        if (tab === playingTab) return
         val webView = tab.webView ?: return
         tab.url = webView.url ?: tab.url
         tab.title = webView.title ?: tab.title
@@ -293,7 +314,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         tabBadge.text = tabs.size.toString()
     }
 
-    private fun buildWebView(): WebView {
+    private fun buildWebView(tab: TabEntry): WebView {
         val webView = WebView(this)
         webView.setBackgroundColor(Color.WHITE)
         val s = webView.settings
@@ -351,9 +372,15 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         if (text.isBlank()) return
         hideKeyboard()
         address.clearFocus()
-        val tab = activeTab ?: newTab(null)
         val url = UrlUtils.toUrl(text, settings.searchBase)
-        tab.webView?.loadUrl(if (url == UrlUtils.SEARCH_HOME) homeUrl() else url)
+        val target = if (url == UrlUtils.SEARCH_HOME) homeUrl() else url
+        // What is playing keeps its own page: what he opens next goes to a new tab.
+        if (playingTab != null && playingTab === activeTab) {
+            newTab(target)
+        } else {
+            val tab = activeTab ?: newTab(null)
+            tab.webView?.loadUrl(target)
+        }
     }
 
     private fun updateNavigation() {
@@ -492,6 +519,9 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         popup.menu.add(0, 14, 11, getString(R.string.downloads))
         popup.menu.add(0, 11, 11, getString(R.string.settings))
         popup.menu.add(0, 12, 11, getString(R.string.diagnostics))
+        if (playingVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            popup.menu.add(0, 16, 10, getString(R.string.playback_pip))
+        }
         popup.menu.add(0, 13, 12, getString(R.string.about))
         popup.setOnMenuItemClickListener { item ->
             onMenuItem(item.itemId)
@@ -518,6 +548,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             13 -> showAbout()
             14 -> startActivity(Intent(this, DownloadsActivity::class.java))
             15 -> toggleSiteBlocking()
+            16 -> enterPip()
         }
     }
 
@@ -787,6 +818,90 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         }
     }
 
+    // ---------------------------------------------------------------- playback
+
+    /** The page tells the app when sound starts, pauses or ends. */
+    inner class MediaBridge(private val tabId: Long) {
+        @JavascriptInterface
+        fun report(state: String, kind: String, title: String) {
+            runOnUiThread { onMediaState(tabId, state ?: "", kind ?: "", title ?: "") }
+        }
+    }
+
+    private val controls = object : PlaybackService.Controls {
+        override fun onPlayPause() {
+            runOnUiThread { togglePlayback() }
+        }
+
+        override fun onStopPlayback() {
+            runOnUiThread { stopPlayback() }
+        }
+    }
+
+    private fun onMediaState(tabId: Long, state: String, kind: String, title: String) {
+        val tab = tabs.firstOrNull { it.id == tabId } ?: return
+        when (state) {
+            "playing" -> {
+                playingTab = tab
+                playingVideo = kind == "video"
+                playingPaused = false
+                playingTitle = title
+                PlaybackService.controls = controls
+                PlaybackService.start(this, title, false)
+                showMiniPlayer()
+            }
+            "paused" -> {
+                if (playingTab !== tab) return
+                playingPaused = true
+                PlaybackService.update(this, playingTitle, true)
+                showMiniPlayer()
+            }
+            "ended" -> {
+                if (playingTab !== tab) return
+                stopPlayback()
+            }
+        }
+    }
+
+    private fun showMiniPlayer() {
+        miniPlayer.visibility = View.VISIBLE
+        miniTitle.text = playingTitle.ifBlank { getString(R.string.app_name) }
+        miniToggle.text = getString(if (playingPaused) R.string.playback_play else R.string.playback_pause)
+        val canPip = playingVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+        findViewById<View>(R.id.miniPip).visibility = if (canPip) View.VISIBLE else View.GONE
+    }
+
+    private fun togglePlayback() {
+        val webView = playingTab?.webView ?: return
+        val js = "window.__sbPlaying ? (window.__sbToggle(!window.__sbPlaying()), window.__sbPlaying()) : false"
+        webView.evaluateJavascript(js) { value ->
+            playingPaused = value?.trim()?.trim('"') != "true"
+            PlaybackService.update(this, playingTitle, playingPaused)
+            showMiniPlayer()
+        }
+    }
+
+    private fun stopPlayback() {
+        playingTab?.webView?.evaluateJavascript("window.__sbToggle && window.__sbToggle(false)", null)
+        playingTab = null
+        playingVideo = false
+        playingPaused = false
+        playingTitle = ""
+        miniPlayer.visibility = View.GONE
+        PlaybackService.stop(this)
+    }
+
+    private fun enterPip() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            enterPictureInPictureMode(
+                PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+            )
+        } catch (e: Throwable) {
+            // A phone that cannot do picture in picture simply stays as it is.
+        }
+    }
+
     // ---------------------------------------------------------------- lifecycle
 
     override fun onResume() {
@@ -803,7 +918,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
 
     override fun onPause() {
         super.onPause()
-        activeTab?.webView?.onPause()
+        // Leaving the app must not stop what he started; the service keeps it alive.
+        if (playingTab == null) activeTab?.webView?.onPause()
     }
 
     @Suppress("DEPRECATION")
@@ -825,10 +941,16 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             closeTab(activeTab!!)
             return
         }
+        // Something is playing: go to the home screen instead of tearing the browser down.
+        if (playingTab != null) {
+            moveTaskToBack(true)
+            return
+        }
         super.onBackPressed()
     }
 
     override fun onDestroy() {
+        PlaybackService.controls = null
         super.onDestroy()
         if (settings.clearOnExit && isFinishing) {
             CookieManager.getInstance().removeAllCookies(null)
