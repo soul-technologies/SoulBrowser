@@ -85,7 +85,7 @@
     <string name="copy_link">Copy link</string>
     <string name="copied">Copied</string>
     <string name="link_actions">Link</string>
-    <string name="download_blob_not_possible">This file exists only inside the page (a blob), and no browser can save it as a file. Use the site's own download button if it has one.</string>
+    <string name="download_blob_not_possible">This file exists only inside the page (a blob), and no browser can save it as a file. Use the site\'s own download button if it has one.</string>
     <string name="download_stream_not_possible">This video is sent as segments (a stream) and does not come down as one file from a browser.</string>
     <string name="downloads_empty">No downloads yet</string>
     <string name="download_done">Done · %1$s</string>
@@ -105,4 +105,10 @@
     <string name="download_reason_resume">Could not resume where it stopped</string>
     <string name="download_reason_unknown">Unknown reason</string>
     <string name="download_reason_http">The site answered with an error (%1$s)</string>
+
+    <string name="block_pause_here">Turn blocking off on this site</string>
+    <string name="block_resume_here">Turn blocking back on</string>
+    <string name="block_paused_banner">Blocking is off on this site - turn it back on from the menu</string>
+    <string name="block_paused_toast">Blocking is off on this site only</string>
+    <string name="block_resumed_toast">Blocking is back on</string>
 </resources>
