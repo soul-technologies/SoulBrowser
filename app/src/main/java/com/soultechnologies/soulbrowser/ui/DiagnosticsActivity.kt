@@ -207,7 +207,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                     "popup" -> addResult(LIVE_LABEL, getString(R.string.diag_fail), false)
                     else -> addRow(LIVE_LABEL, LIVE_UNKNOWN, getColor(R.color.soul_text_dim))
                 }
-                addFooter()
+                runPlaybackCheck()
             }
         }
     }
@@ -277,7 +277,9 @@ class DiagnosticsActivity : AppCompatActivity() {
         webView.webChromeClient = probeChrome("live")
         webView.loadUrl(LIVE_URL)
         webView.postDelayed({
-            webView.evaluateJavascript(LIVE_ASK_JS) { value ->
+            // Asked directly rather than through an injected reporter: a page that reloads or
+            // navigates loses injected code, and a check that never answers proves nothing.
+            webView.evaluateJavascript(LIVE_RESULT_JS) { value ->
                 onProbeResult("live", value?.trim()?.trim('"').orEmpty())
                 dispose(webView)
             }
