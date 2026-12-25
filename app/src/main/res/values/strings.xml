@@ -105,4 +105,10 @@
     <string name="download_reason_resume">مش قادر يكمل من حيث وقف</string>
     <string name="download_reason_unknown">سبب غير معروف</string>
     <string name="download_reason_http">الموقع ردّ بخطأ (%1$s)</string>
+
+    <string name="block_pause_here">إيقاف الحجب في الموقع ده</string>
+    <string name="block_resume_here">تشغيل الحجب في الموقع ده</string>
+    <string name="block_paused_banner">الحجب متوقف في الموقع ده — من القائمة تقدر تشغّله تاني</string>
+    <string name="block_paused_toast">الحجب اتوقف في الموقع ده بس</string>
+    <string name="block_resumed_toast">الحجب رجع شغال</string>
 </resources>
