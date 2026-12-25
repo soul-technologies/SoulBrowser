@@ -12,6 +12,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import com.soultechnologies.soulbrowser.R
 
 /**
@@ -85,6 +86,7 @@ class PlaybackService : Service() {
     private var session: MediaSession? = null
     private var title: String = ""
     private var paused: Boolean = false
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -132,6 +134,8 @@ class PlaybackService : Service() {
 
     private fun publish() {
         running = true
+        // With the screen off the phone is free to sleep, and a page's sound sleeps with it.
+        if (!paused) holdWakeLock() else releaseWakeLock()
         val notification = buildNotification()
         startForeground(NOTIFICATION_ID, notification)
         session?.apply {
@@ -204,7 +208,26 @@ class PlaybackService : Service() {
         manager.createNotificationChannel(channel)
     }
 
+    private fun holdWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val power = getSystemService(PowerManager::class.java) ?: return
+        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SoulBrowser:playback").apply {
+            setReferenceCounted(false)
+            acquire(6 * 60 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (e: Throwable) {
+            // A lock that is already gone is not a problem.
+        }
+        wakeLock = null
+    }
+
     override fun onDestroy() {
+        releaseWakeLock()
         running = false
         session?.isActive = false
         session?.release()
