@@ -1,6 +1,7 @@
 package com.soultechnologies.soulbrowser.ui
 
 import android.os.Bundle
+import android.webkit.JavascriptInterface
 import android.util.Log
 import android.view.View
 import android.webkit.WebView
@@ -25,6 +26,8 @@ import com.soultechnologies.soulbrowser.web.BlockStats
 class DiagnosticsActivity : AppCompatActivity() {
 
     private lateinit var column: LinearLayout
+    private var detectorDone = false
+    private var liveDone = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,6 +166,48 @@ class DiagnosticsActivity : AppCompatActivity() {
     }
 
     /**
+     * How the probe pages hand their answer back.
+     *
+     * Waiting a fixed time and then asking the page for its result was the weak link: when that
+     * answer did not come back, the check said nothing at all. A page that calls in directly is
+     * the same information without the timing assumption.
+     */
+    inner class ProbeBridge {
+        @JavascriptInterface
+        fun report(kind: String, value: String) {
+            runOnUiThread { onProbeResult(kind, value ?: "") }
+        }
+    }
+
+    private fun onProbeResult(kind: String, value: String) {
+        Log.i(TAG, "PROBE kind=$kind value=$value")
+        when (kind) {
+            "detector" -> {
+                if (detectorDone) return
+                detectorDone = true
+                val bait = value.getOrNull(0) == '1'
+                val dns = value.getOrNull(1) == '1'
+                val brave = value.getOrNull(2) == '1'
+                val ok = bait && dns && brave
+                Log.i(TAG, "DETECTOR bait=$bait dns=$dns brave=$brave raw=$value")
+                addResult(DETECTOR_LABEL, if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail), ok)
+                runLiveCheck()
+            }
+            "live" -> {
+                if (liveDone) return
+                liveDone = true
+                Log.i(TAG, "LIVE popup=$value")
+                when (value) {
+                    "clean" -> addResult(LIVE_LABEL, getString(R.string.diag_ok), true)
+                    "popup" -> addResult(LIVE_LABEL, getString(R.string.diag_fail), false)
+                    else -> addRow(LIVE_LABEL, LIVE_UNKNOWN, getColor(R.color.soul_text_dim))
+                }
+                addFooter()
+            }
+        }
+    }
+
+    /**
      * Replays the site's own anti-adblock check: the exact three tests that site runs, in the
      * order it runs them, against the real blocking path. Its bait element has to keep its box,
      * the image it loads from the ad host has to answer with an image, and the Brave check has
@@ -174,21 +219,15 @@ class DiagnosticsActivity : AppCompatActivity() {
         val webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         column.addView(webView, LinearLayout.LayoutParams(1, 1))
+        webView.addJavascriptInterface(ProbeBridge(), "SoulProbe")
         webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
         webView.loadDataWithBaseURL(DETECTOR_BASE, DETECTOR_HTML, "text/html", "UTF-8", null)
         webView.postDelayed({
             webView.evaluateJavascript(DETECTOR_RESULT_JS) { value ->
-                val raw = value?.trim()?.trim('"').orEmpty()
-                val bait = raw.getOrNull(0) == '1'
-                val dns = raw.getOrNull(1) == '1'
-                val brave = raw.getOrNull(2) == '1'
-                val ok = bait && dns && brave
-                Log.i(TAG, "DETECTOR bait=$bait dns=$dns brave=$brave raw=$raw")
-                addResult(DETECTOR_LABEL, if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail), ok)
+                onProbeResult("detector", value?.trim()?.trim('"').orEmpty())
                 dispose(webView)
-                runLiveCheck()
             }
-        }, 4500)
+        }, 9000)
     }
 
     /**
@@ -202,19 +241,13 @@ class DiagnosticsActivity : AppCompatActivity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         column.addView(webView, LinearLayout.LayoutParams(1, 1))
+        webView.addJavascriptInterface(ProbeBridge(), "SoulProbe")
         webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
         webView.loadUrl(LIVE_URL)
         webView.postDelayed({
-            webView.evaluateJavascript(LIVE_RESULT_JS) { value ->
-                val raw = value?.trim()?.trim('"').orEmpty()
-                Log.i(TAG, "LIVE popup=$raw")
-                when (raw) {
-                    "clean" -> addResult(LIVE_LABEL, getString(R.string.diag_ok), true)
-                    "popup" -> addResult(LIVE_LABEL, getString(R.string.diag_fail), false)
-                    else -> addRow(LIVE_LABEL, LIVE_UNKNOWN, getColor(R.color.soul_text_dim))
-                }
+            webView.evaluateJavascript(LIVE_ASK_JS) { value ->
+                onProbeResult("live", value?.trim()?.trim('"').orEmpty())
                 dispose(webView)
-                addFooter()
             }
         }, 16000)
     }
@@ -375,7 +408,16 @@ function checkBrave(){
     window.__det.brave = navigator.userAgent.toLowerCase().indexOf('brave') < 0;
   }
 }
-window.addEventListener('load',function(){ checkBait(); checkDns(); checkBrave(); window.__det.ready=true; });
+function report(){
+  if (window.__reported) return;
+  window.__reported = 1;
+  var d = window.__det || {};
+  try {
+    SoulProbe.report('detector', (d.bait?'1':'0') + (d.dns?'1':'0') + (d.brave?'1':'0'));
+  } catch (e) {}
+}
+window.addEventListener('load',function(){ checkBait(); checkDns(); checkBrave(); window.__det.ready=true; setTimeout(report, 2500); });
+setTimeout(report, 7000);
 </script></body></html>
 """
 
@@ -387,6 +429,14 @@ window.addEventListener('load',function(){ checkBait(); checkDns(); checkBrave()
                 "var b=(document.body&&document.body.innerText)?document.body.innerText.length:0;" +
                 "if(b<50)return 'unknown';" +
                 "return p?'popup':'clean';}catch(e){return 'unknown';}})()"
+
+        /** Injects the reporter into the real page, so the answer comes back without being asked. */
+        private const val LIVE_ASK_JS =
+            "(function(){function r(){try{var p=document.getElementById('antiAdblockPopup');" +
+                "var b=(document.body&&document.body.innerText)?document.body.innerText.length:0;" +
+                "var v=(b<50)?'unknown':(p?'popup':'clean');" +
+                "SoulProbe.report('live', v);}catch(e){try{SoulProbe.report('live','unknown');}catch(x){}}}" +
+                "setTimeout(r,1500);return 'asked';})()"
 
         private const val CHECK_JS =
             "(function(){try{var s=document.getElementById('slot');" +
