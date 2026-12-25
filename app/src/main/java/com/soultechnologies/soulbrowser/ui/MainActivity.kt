@@ -1,11 +1,14 @@
 package com.soultechnologies.soulbrowser.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.text.TextUtils
@@ -32,6 +35,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.soultechnologies.soulbrowser.BuildConfig
 import com.soultechnologies.soulbrowser.R
 import com.soultechnologies.soulbrowser.data.BookmarkStore
@@ -65,6 +72,8 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
 
+    private var pendingDownload: Array<String>? = null
+
     private val tabs = ArrayList<TabEntry>()
     private var activeTab: TabEntry? = null
     private var nextTabId = 1L
@@ -86,6 +95,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         historyStore = HistoryStore(this)
         bookmarkStore = BookmarkStore(this)
         bindViews()
+        applySystemBarInsets()
         CookieManager.getInstance().setAcceptCookie(true)
         newTab(null)
         handleIntent(intent)
@@ -137,6 +147,19 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         findViewById<TextView>(R.id.findNext).setOnClickListener { activeTab?.webView?.findNext(true) }
         findViewById<TextView>(R.id.findPrev).setOnClickListener { activeTab?.webView?.findNext(false) }
         findViewById<TextView>(R.id.findClose).setOnClickListener { hideFind() }
+    }
+
+    /**
+     * Android 15 draws apps edge to edge by design, while older versions lay the window out
+     * inside the bars. Reading the insets works on every version: on the older ones they are
+     * zero, so the layout does not move.
+     */
+    private fun applySystemBarInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainColumn) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -591,6 +614,45 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     // ---------------------------------------------------------------- downloads
 
     private fun startDownload(url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
+        // Android 9 and older need the storage permission before DownloadManager may write.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingDownload = arrayOf(url, userAgent ?: "", contentDisposition ?: "", mimeType ?: "")
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                REQUEST_STORAGE
+            )
+            return
+        }
+        enqueueDownload(url, userAgent, contentDisposition, mimeType)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_STORAGE) return
+        val pending = pendingDownload
+        pendingDownload = null
+        if (pending == null) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            enqueueDownload(
+                pending[0],
+                pending[1].ifEmpty { null },
+                pending[2].ifEmpty { null },
+                pending[3].ifEmpty { null }
+            )
+        } else {
+            Toast.makeText(this, R.string.page_not_supported, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun enqueueDownload(url: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
         try {
             val request = DownloadManager.Request(Uri.parse(url))
             request.setMimeType(mimeType)
@@ -674,5 +736,6 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     companion object {
         private const val HOME_PAGE = "file:///android_asset/home.html"
         private const val MAX_LIVE_WEBVIEWS = 3
+        private const val REQUEST_STORAGE = 41
     }
 }
