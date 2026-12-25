@@ -156,6 +156,7 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
         try {
             view.evaluateJavascript(script, null)
             view.evaluateJavascript(MediaScript.SCRIPT, null)
+            view.evaluateJavascript(MediaState.SCRIPT, null)
         } catch (e: Throwable) {
             // A page that is going away mid-injection is not a problem.
         }
