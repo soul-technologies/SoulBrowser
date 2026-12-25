@@ -51,6 +51,13 @@ class SettingsActivity : AppCompatActivity() {
 
         addSwitch(
             column,
+            getString(R.string.settings_youtube),
+            getString(R.string.settings_youtube_hint),
+            settings.youtubeFix
+        ) { settings.youtubeFix = it }
+
+        addSwitch(
+            column,
             getString(R.string.settings_third_party_cookies),
             getString(R.string.settings_third_party_cookies_hint),
             settings.blockThirdPartyCookies
