@@ -20,7 +20,7 @@ import com.soultechnologies.soulbrowser.filter.FilterRepository
  * Nothing outside the app changes: no VPN, no DNS, no proxy. A site has nothing to notice
  * except an ad that came back empty.
  */
-class SoulWebViewClient(private val context: Context, private val callbacks: Callbacks) : WebViewClient() {
+open class SoulWebViewClient(private val context: Context, private val callbacks: Callbacks) : WebViewClient() {
 
     // Built once: a SharedPreferences read on every request is disk traffic on the network thread.
     private val settings = Settings(context)
