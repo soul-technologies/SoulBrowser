@@ -32,6 +32,16 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        // This runs on a WebView thread, and anything that escapes it kills the page's renderer
+        // process. A blocker that crashes a page is worse than one that misses an ad.
+        return try {
+            intercept(view, request)
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    private fun intercept(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         val url = request.url?.toString() ?: return null
         if (request.isForMainFrame) return null
         if (!url.startsWith("http", ignoreCase = true)) return null
