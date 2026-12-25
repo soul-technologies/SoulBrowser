@@ -1,7 +1,11 @@
 package com.soultechnologies.soulbrowser.ui
 
 import android.os.Bundle
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.util.Log
 import android.view.View
 import android.webkit.WebView
@@ -207,6 +211,31 @@ class DiagnosticsActivity : AppCompatActivity() {
         }
     }
 
+    /** A blocking client that says out loud what the page did, so a silent check can be read. */
+    private fun probeClient(name: String) = object : SoulWebViewClient(this, silentCallbacks) {
+        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            Log.i(TAG, "PROBE $name page started")
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            super.onPageFinished(view, url)
+            Log.i(TAG, "PROBE $name page finished")
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            super.onReceivedError(view, request, error)
+            if (request.isForMainFrame) Log.i(TAG, "PROBE $name page error ${error.description}")
+        }
+    }
+
+    private fun probeChrome(name: String) = object : WebChromeClient() {
+        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+            Log.i(TAG, "PROBE $name console ${message.message()}")
+            return true
+        }
+    }
+
     /**
      * Replays the site's own anti-adblock check: the exact three tests that site runs, in the
      * order it runs them, against the real blocking path. Its bait element has to keep its box,
@@ -220,7 +249,8 @@ class DiagnosticsActivity : AppCompatActivity() {
         webView.settings.javaScriptEnabled = true
         column.addView(webView, LinearLayout.LayoutParams(1, 1))
         webView.addJavascriptInterface(ProbeBridge(), "SoulProbe")
-        webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
+        webView.webViewClient = probeClient("detector")
+        webView.webChromeClient = probeChrome("detector")
         webView.loadDataWithBaseURL(DETECTOR_BASE, DETECTOR_HTML, "text/html", "UTF-8", null)
         webView.postDelayed({
             webView.evaluateJavascript(DETECTOR_RESULT_JS) { value ->
@@ -242,7 +272,8 @@ class DiagnosticsActivity : AppCompatActivity() {
         webView.settings.domStorageEnabled = true
         column.addView(webView, LinearLayout.LayoutParams(1, 1))
         webView.addJavascriptInterface(ProbeBridge(), "SoulProbe")
-        webView.webViewClient = SoulWebViewClient(this, silentCallbacks)
+        webView.webViewClient = probeClient("live")
+        webView.webChromeClient = probeChrome("live")
         webView.loadUrl(LIVE_URL)
         webView.postDelayed({
             webView.evaluateJavascript(LIVE_ASK_JS) { value ->
@@ -382,6 +413,7 @@ class DiagnosticsActivity : AppCompatActivity() {
 <html><head><meta charset="utf-8"><title>detector</title></head><body>
 <div id="marker">detector</div>
 <script>
+console.log('detector script running');
 window.__det={bait:false,dns:false,brave:false,ready:false};
 function checkBait(){
   var bait=document.createElement('div');
@@ -410,6 +442,7 @@ function checkBrave(){
 }
 function report(){
   if (window.__reported) return;
+  console.log('detector reporting ' + JSON.stringify(window.__det));
   window.__reported = 1;
   var d = window.__det || {};
   try {
