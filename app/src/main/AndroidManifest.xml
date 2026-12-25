@@ -60,9 +60,30 @@
             android:label="@string/downloads" />
 
         <activity
+            android:name=".ui.YoutubeActivity"
+            android:exported="false"
+            android:label="@string/youtube_mode" />
+
+        <activity
+            android:name=".player.PlayerActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|layoutDirection"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true" />
+
+        <activity
             android:name=".ui.DiagnosticsActivity"
             android:exported="false"
             android:label="@string/diagnostics" />
+        <service
+            android:name=".player.PlayerService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".playback.PlaybackService"
             android:exported="false"
