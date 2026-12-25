@@ -100,13 +100,17 @@ object YoutubeApi {
     /** A stream that already carries picture and sound, so it needs no merging. */
     private fun pickProgressive(streams: List<VideoStream>): VideoStream? =
         streams.filter { it.isUrl && it.url != null }
-            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+            .maxByOrNull { height(it.resolution) }
 
     private fun pickVideoOnly(streams: List<VideoStream>): VideoStream? =
         streams.filter { it.isUrl && it.url != null }
-            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+            .maxByOrNull { height(it.resolution) }
 
     private fun pickAudio(streams: List<AudioStream>): AudioStream? =
         streams.filter { it.isUrl && it.url != null }
-            .maxByOrNull { it.getItagItem()?.getQuality() ?: 0 }
+            .maxByOrNull { it.averageBitrate }
+
+    /** "720p60" -> 720, so the best picture wins whatever the suffix is. */
+    private fun height(resolution: String?): Int =
+        resolution?.takeWhile { it.isDigit() }?.toIntOrNull() ?: 0
 }
