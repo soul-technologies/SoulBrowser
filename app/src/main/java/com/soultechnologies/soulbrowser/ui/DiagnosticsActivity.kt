@@ -12,6 +12,7 @@ import com.soultechnologies.soulbrowser.R
 import com.soultechnologies.soulbrowser.filter.Cosmetic
 import com.soultechnologies.soulbrowser.filter.FilterEngine
 import com.soultechnologies.soulbrowser.filter.FilterRepository
+import com.soultechnologies.soulbrowser.web.YouTube
 import com.soultechnologies.soulbrowser.web.BlockStats
 
 /**
@@ -34,17 +35,17 @@ class DiagnosticsActivity : AppCompatActivity() {
         setContentView(scroll)
 
         addTitle(getString(R.string.diag_title))
-        val running = addRow(getString(R.string.diag_running), "", getColor(R.color.soul_text_dim))
+        val runningRow = addRow(getString(R.string.diag_running), "", getColor(R.color.soul_text_dim))
 
         Thread {
             val engine = FilterRepository.get(this).awaitEngine(9000)
             runOnUiThread {
                 if (engine == null) {
-                    running.text = getString(R.string.diag_rules) + ": " + getString(R.string.diag_fail)
+                    addResult(getString(R.string.diag_rules), getString(R.string.diag_fail), false)
                     addFooter()
                     return@runOnUiThread
                 }
-                running.visibility = View.GONE
+                column.removeView(runningRow)
                 addResult(getString(R.string.diag_rules), engine.rules.ruleCount.toString(), true)
 
                 var passed = 0
@@ -67,9 +68,59 @@ class DiagnosticsActivity : AppCompatActivity() {
                     exceptionOk
                 )
 
-                runCosmeticCheck(engine)
+                val ytAdPath = engine.shouldBlock(
+                    "https://www.youtube.com/api/stats/ads?fmt=1",
+                    "https://www.youtube.com/watch?v=abc"
+                )
+                val ytMidroll = engine.shouldBlock(
+                    "https://www.youtube.com/get_midroll_info?x=1",
+                    "https://www.youtube.com/watch?v=abc"
+                )
+                val ytPlayback = engine.shouldBlock(
+                    "https://www.youtube.com/api/stats/qoe?x=1",
+                    "https://www.youtube.com/watch?v=abc"
+                )
+                val ytRulesOk = ytAdPath && ytMidroll && !ytPlayback
+                runYouTubeCheck(ytRulesOk, engine)
             }
         }.start()
+    }
+
+    /**
+     * Proves the YouTube player script really does what it says: a fake player response carrying
+     * ad fields is passed through the wrapped fetch, and the ad fields must be gone while the
+     * video's own details survive. Together with the rule checks above, that is the whole path.
+     */
+    private fun runYouTubeCheck(rulesOk: Boolean, engine: FilterEngine) {
+        val webView = WebView(this)
+        webView.settings.javaScriptEnabled = true
+        column.addView(webView, LinearLayout.LayoutParams(1, 1))
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                view.evaluateJavascript(FAKE_PLAYER_RESPONSE_JS, null)
+                view.evaluateJavascript(YouTube.SCRIPT, null)
+                view.evaluateJavascript(PROBE_PLAYER_RESPONSE_JS, null)
+                view.postDelayed({
+                    view.evaluateJavascript("window.__sbprobe") { value ->
+                        val pruned = value?.trim()?.trim('"') == "1"
+                        val ok = rulesOk && pruned
+                        addResult(
+                            getString(R.string.diag_youtube),
+                            if (ok) getString(R.string.diag_ok) else getString(R.string.diag_fail),
+                            ok
+                        )
+                        runCosmeticCheck(engine)
+                    }
+                }, 800)
+            }
+        }
+        webView.loadDataWithBaseURL(
+            "https://example.com/",
+            "<html><body>player response check</body></html>",
+            "text/html",
+            "UTF-8",
+            null
+        )
     }
 
     private fun runCosmeticCheck(engine: FilterEngine) {
@@ -116,7 +167,7 @@ class DiagnosticsActivity : AppCompatActivity() {
         column.addView(view)
     }
 
-    private fun addRow(label: String, value: String, valueColor: Int): TextView {
+    private fun addRow(label: String, value: String, valueColor: Int): LinearLayout {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.setPadding(0, dp(7), 0, dp(7))
@@ -135,7 +186,7 @@ class DiagnosticsActivity : AppCompatActivity() {
         row.addView(result)
 
         column.addView(row)
-        return result
+        return row
     }
 
     private fun addResult(label: String, value: String, ok: Boolean) {
@@ -144,8 +195,9 @@ class DiagnosticsActivity : AppCompatActivity() {
 
     private fun addFooter() {
         val view = TextView(this)
-        view.text = getString(R.string.diag_note) + "\n\n" + getString(R.string.settings_version, com.soultechnologies.soulbrowser.BuildConfig.VERSION_NAME) +
-            "  ·  " + BlockStats.blocked
+        view.text = getString(R.string.diag_note) + "\n\n" +
+            getString(R.string.settings_version, com.soultechnologies.soulbrowser.BuildConfig.VERSION_NAME) +
+            "\n" + getString(R.string.diag_blocked, BlockStats.blocked)
         view.setTextColor(getColor(R.color.soul_text_dim))
         view.textSize = 12f
         view.setPadding(0, dp(20), 0, 0)
@@ -164,6 +216,45 @@ class DiagnosticsActivity : AppCompatActivity() {
             Triple("https://example.com/style.css", "https://example.com/", false),
             Triple("https://cdn.example.com/app.js", "https://example.com/", false)
         )
+
+        /** A player response the way YouTube's player endpoint returns one, ad fields and all. */
+        private const val FAKE_PLAYER_RESPONSE_JS = """
+(function(){
+  window.fetch = function(){
+    var body = {
+      adPlacements: [{adVideoId: 'ad1'}],
+      adSlots: [{slot: 1}],
+      playerAds: [{playerAd: 1}],
+      playerResponse: {
+        adSlots: [{slot: 1}],
+        playerAds: [{playerAd: 1}],
+        videoDetails: {title: 'keep'}
+      },
+      videoDetails: {title: 'keep'}
+    };
+    return Promise.resolve(new Response(JSON.stringify(body), {
+      status: 200,
+      headers: {'content-type': 'application/json'}
+    }));
+  };
+})();
+"""
+
+        /** Asks for a player response through the wrapped fetch and reports whether it was cleaned. */
+        private const val PROBE_PLAYER_RESPONSE_JS = """
+(function(){
+  window.__sbprobe = '0';
+  window.fetch('https://www.youtube.com/youtubei/v1/player?x=1')
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var gone = !('adPlacements' in j) && !('adSlots' in j) && !('playerAds' in j)
+        && j.playerResponse && !('adSlots' in j.playerResponse) && !('playerAds' in j.playerResponse)
+        && j.playerResponse.videoDetails && j.playerResponse.videoDetails.title === 'keep';
+      window.__sbprobe = gone ? '1' : '0';
+    })
+    .catch(function(){ window.__sbprobe = '0'; });
+})();
+"""
 
         private const val CHECK_JS =
             "(function(){try{var s=document.getElementById('slot');" +
