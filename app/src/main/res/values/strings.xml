@@ -111,4 +111,11 @@
     <string name="block_paused_banner">الحجب متوقف في الموقع ده — من القائمة تقدر تشغّله تاني</string>
     <string name="block_paused_toast">الحجب اتوقف في الموقع ده بس</string>
     <string name="block_resumed_toast">الحجب رجع شغال</string>
+    <string name="playback_playing">بيتشغّل دلوقتي</string>
+    <string name="playback_paused">متوقف مؤقتًا</string>
+    <string name="playback_play">شغّل</string>
+    <string name="playback_pause">وقّف</string>
+    <string name="playback_stop">إيقاف</string>
+    <string name="playback_channel">التشغيل في الخلفية</string>
+    <string name="playback_pip">شاشة صغيرة</string>
 </resources>
