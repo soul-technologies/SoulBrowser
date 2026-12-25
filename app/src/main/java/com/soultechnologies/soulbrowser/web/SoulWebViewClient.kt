@@ -82,6 +82,7 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         super.onPageStarted(view, url, favicon)
         callbacks.onPageStarted(url)
         inject(view, url)
+        injectYouTube(view, url)
     }
 
     override fun onPageCommitVisible(view: WebView, url: String) {
@@ -93,8 +94,23 @@ class SoulWebViewClient(private val context: Context, private val callbacks: Cal
         super.onPageFinished(view, url)
         callbacks.onPageFinished(url, view.title ?: "")
         inject(view, url)
+        injectYouTube(view, url)
         view.postDelayed({ inject(view, url) }, 900)
         view.postDelayed({ inject(view, url) }, 2600)
+    }
+
+    /**
+     * The YouTube player's ad surface, injected as early as the WebView allows so the response
+     * wrappers are in place before the player asks for its player response.
+     */
+    private fun injectYouTube(view: WebView, url: String) {
+        if (!settings.adBlock || !settings.youtubeFix) return
+        if (!YouTube.isYouTube(url)) return
+        try {
+            view.evaluateJavascript(YouTube.SCRIPT, null)
+        } catch (e: Throwable) {
+            // A page navigating away mid-injection is not a problem.
+        }
     }
 
     /** Runs the element rules in the page: empties ad slots, leaves the bait in place. */
