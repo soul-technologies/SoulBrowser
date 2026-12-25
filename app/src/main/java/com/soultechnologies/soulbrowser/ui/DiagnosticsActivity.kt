@@ -291,7 +291,11 @@ class DiagnosticsActivity : AppCompatActivity() {
      */
     private fun runPlaybackCheck() {
         val before = PlayerService.running
-        PlayerService.play(this, "https://example.com/nothing.mp4", "فحص", "https://example.com/", null, null)
+        try {
+            PlayerService.play(this, "https://example.com/nothing.mp4", "فحص", "https://example.com/", null, null)
+        } catch (e: Throwable) {
+            Log.e(TAG, "PLAYER start failed " + e.javaClass.simpleName + ": " + e.message)
+        }
         android.os.Handler(mainLooper).postDelayed({
             val serviceUp = PlayerService.running
             val notifications = getSystemService(android.app.NotificationManager::class.java)
