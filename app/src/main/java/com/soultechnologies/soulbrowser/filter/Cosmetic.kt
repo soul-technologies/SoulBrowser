@@ -62,7 +62,7 @@ object Cosmetic {
     if (!holder) {
       holder = document.createElement('div');
       holder.id = '__sb_bait_holder';
-      holder.style.cssText = 'position:absolute;left:-12000px;top:-12000px;width:1px;height:1px;overflow:hidden';
+      holder.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1';
       (document.body || document.documentElement).appendChild(holder);
     }
     for (var k = 0; k < baitNames.length; k++) {
@@ -72,13 +72,26 @@ object Cosmetic {
           var bait = document.createElement('div');
           bait.className = name;
           bait.setAttribute('data-sb', '1');
-          bait.style.cssText = 'position:absolute;left:-12000px;top:-12000px;width:300px;height:250px';
+          bait.style.cssText = 'position:absolute;left:0;top:0;width:300px;height:250px;opacity:0.01;pointer-events:none;z-index:-1';
           holder.appendChild(bait);
         }
       } catch (e) {}
     }
     if (!window.adsbygoogle) { window.adsbygoogle = []; }
     if (typeof window.adsbygoogle.push !== 'function') { window.adsbygoogle.push = function(){}; }
+    if (!window.googletag) {
+      window.googletag = {
+        cmd: [], apiReady: true, pubadsReady: true,
+        pubads: function(){ return { addEventListener: function(){}, refresh: function(){}, getSlots: function(){ return []; } }; },
+        defineSlot: function(){ return { addService: function(){ return this; } }; },
+        enableServices: function(){}, display: function(){}, destroySlots: function(){}
+      };
+    }
+    if (!window.blockAdBlock) {
+      window.blockAdBlock = { parse: function(){}, check: function(){ return false; }, clear: function(){} };
+    }
+    if (typeof window.canRunAds === 'undefined') { window.canRunAds = true; }
+    if (typeof window.isAdBlockActive === 'undefined') { window.isAdBlockActive = false; }
     window.__soulbrowser = { active: true, at: Date.now() };
   } catch (e) {}
 })();
