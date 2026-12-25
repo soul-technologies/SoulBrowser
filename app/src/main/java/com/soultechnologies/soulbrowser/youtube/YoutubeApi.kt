@@ -39,8 +39,11 @@ object YoutubeApi {
     sealed class Result<out T> {
         data class Ok<T>(val value: T) : Result<T>()
 
-        /** [reason] is the raw cause; the screens turn it into one plain Arabic line. */
-        data class Failed(val reason: String) : Result<Nothing>()
+        /**
+         * [reason] is the raw cause; the screens turn it into one plain Arabic line. [trace] is
+         * where inside the extractor it broke, kept for the self-check log only.
+         */
+        data class Failed(val reason: String, val trace: String = "") : Result<Nothing>()
     }
 
     @Volatile
@@ -73,7 +76,7 @@ object YoutubeApi {
             .filter { it.url.isNotBlank() }
         Result.Ok(items)
     } catch (e: Throwable) {
-        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""))
+        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""), where(e))
     }
 
     fun resolve(videoUrl: String): Result<Playable> = try {
@@ -94,8 +97,14 @@ object YoutubeApi {
             )
         )
     } catch (e: Throwable) {
-        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""))
+        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""), where(e))
     }
+
+    /** The first few frames of a failure, so a broken YouTube can be traced from the log alone. */
+    private fun where(e: Throwable): String =
+        e.stackTrace.take(6).joinToString(" <- ") {
+            it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber
+        }
 
     /** A stream that already carries picture and sound, so it needs no merging. */
     private fun pickProgressive(streams: List<VideoStream>): VideoStream? =
