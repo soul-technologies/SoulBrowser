@@ -57,7 +57,7 @@
     <string name="settings_update_failed">مقدرتش أحمّل القوائم، جرّب تاني وانت متصل</string>
     <string name="settings_last_update">آخر تحديث: %1$s</string>
     <string name="settings_never">لسه محصلش</string>
-    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_version">الإصدار %1$s\n\nمتصفح مبني على مشروع مفتوح المصدر، والكود كله تحت ترخيص GPLv3.\nفيه مكتبة NewPipe Extractor (GPLv3) — github.com/TeamNewPipe/NewPipeExtractor</string>
     <string name="settings_language">اللغة</string>
 
     <string name="diag_title">فحص الحجب</string>
@@ -73,7 +73,7 @@
     <string name="diag_fail">فشل</string>
     <string name="diag_note">الفحص ده بيشتغل على قواعد الحجب الموجودة في التطبيق دلوقتي، وبيختبر الطلبات من غير ما يفتح الإنترنت.</string>
 
-    <string name="about_body">SoulBrowser — متصفح خفيف، والحجب جوّاه مش برّاه.\n\nAHMED ADEL\nSoul Technologies\n\nالإصدار %1$s</string>
+    <string name="about_body">SoulBrowser — متصفح خفيف، والحجب جوّاه مش برّاه.\n\nAHMED ADEL\nSoul Technologies\n\nالإصدار %1$s\n\nمتصفح مبني على كود مفتوح المصدر، وكل الكود تحت ترخيص GPLv3.\nفيه مكتبة NewPipe Extractor (GPLv3) — github.com/TeamNewPipe/NewPipeExtractor</string>
 
     <string name="download">تنزيل</string>
     <string name="downloads">التنزيلات</string>
@@ -118,4 +118,20 @@
     <string name="playback_stop">إيقاف</string>
     <string name="playback_channel">التشغيل في الخلفية</string>
     <string name="playback_pip">شاشة صغيرة</string>
+    <string name="youtube_mode">يوتيوب</string>
+    <string name="play_in_player">شغّل في المشغل</string>
+    <string name="yt_search_hint">دوّر في يوتيوب</string>
+    <string name="yt_search">دوّر</string>
+    <string name="yt_searching">بيدوّر…</string>
+    <string name="yt_no_results">مفيش نتايج</string>
+    <string name="yt_failed">يوتيوب مش راضي يرد دلوقتي، جرّب تاني</string>
+    <string name="yt_opening">بيفتح…</string>
+    <string name="yt_cannot_play">يوتيوب غيّر حاجة والمشغل مش قادر يجيب الفيديو ده. تقدر تفتحه في المتصفح.</string>
+    <string name="yt_thumb">صورة الفيديو</string>
+    <string name="player_audio_only_on">صوت بس</string>
+    <string name="player_audio_only_off">فيديو وصوت</string>
+    <string name="player_no_stream">مفيش حاجة تتشغّل من الصفحة دي</string>
+    <string name="player_cannot_play">مش قادر أشغّل الملف ده في المشغل. لو محمي بحقوق أو مشفّر، مفيش مشغل مفتوح بيشغّله.</string>
+    <string name="player_open_in_browser">افتح في المتصفح</string>
+    <string name="player_retry">جرّب تاني</string>
 </resources>
