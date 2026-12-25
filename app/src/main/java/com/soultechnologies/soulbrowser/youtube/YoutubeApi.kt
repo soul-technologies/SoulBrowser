@@ -2,6 +2,8 @@ package com.soultechnologies.soulbrowser.youtube
 
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
+import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeSearchExtractor
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
@@ -60,7 +62,15 @@ object YoutubeApi {
 
     fun search(query: String): Result<List<Item>> = try {
         init()
-        val extractor = ServiceList.YouTube.getSearchExtractor(query)
+        // The extractor's own query factory builds the search URL with a Java method Android
+        // only grew in version 13 (URLEncoder.encode with a charset). That URL is for display
+        // only - the search itself goes through YouTube's InnerTube API - so the handler is made
+        // here and the search also works on Android 9 and 10.
+        val searchUrl = "https://www.youtube.com/results?search_query=" + query
+        val extractor = YoutubeSearchExtractor(
+            ServiceList.YouTube,
+            SearchQueryHandler(searchUrl, searchUrl, query, emptyList(), "")
+        )
         val page = extractor.initialPage
         val items = page.items
             .filterIsInstance<StreamInfoItem>()
