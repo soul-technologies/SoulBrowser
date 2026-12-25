@@ -68,6 +68,7 @@ class PlayerService : MediaSessionService() {
     }
 
     private fun prepare(intent: Intent) {
+        running = true
         val url = intent.getStringExtra(EXTRA_URL) ?: return
         val headers = HashMap<String, String>()
         intent.getStringExtra(EXTRA_REFERER)?.let { if (it.isNotEmpty()) headers["Referer"] = it }
@@ -130,6 +131,7 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        running = false
         session?.release()
         session = null
         player?.release()
@@ -138,6 +140,10 @@ class PlayerService : MediaSessionService() {
     }
 
     companion object {
+        /** True while the player service is up; the self-check reads it. */
+        @Volatile
+        var running: Boolean = false
+
         const val ACTION_PLAY = "com.soultechnologies.soulbrowser.PLAYER_PLAY"
 
         private const val CHANNEL = "player"
