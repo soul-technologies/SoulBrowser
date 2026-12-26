@@ -3,6 +3,7 @@ package com.soultechnologies.soulbrowser.player
 import android.app.PictureInPictureParams
 import android.content.ComponentName
 import android.content.Context
+import com.soultechnologies.soulbrowser.ui.YoutubeActivity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -41,6 +42,13 @@ class PlayerActivity : AppCompatActivity() {
         private const val EXTRA_REFERER = "referer"
         private const val EXTRA_PAGE = "page"
         private const val EXTRA_AUDIO = "audio"
+        private const val EXTRA_EMPTY = "empty"
+
+        /** Opens the player screen with nothing playing, so the feature can be found from the menu. */
+        fun emptyIntent(context: Context): Intent =
+            Intent(context, PlayerActivity::class.java).apply {
+                putExtra(EXTRA_EMPTY, true)
+            }
 
         fun intent(
             context: Context,
@@ -73,6 +81,10 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(EXTRA_EMPTY, false)) {
+            showNothingPlaying()
+            return
+        }
         setContentView(R.layout.activity_player)
         playerView = findViewById(R.id.playerView)
         titleView = findViewById(R.id.playerTitle)
@@ -102,6 +114,43 @@ class PlayerActivity : AppCompatActivity() {
         }
         start()
         connect()
+    }
+
+    /**
+     * The screen the menu opens: what is playing, or that nothing is, and the way to the YouTube
+     * screen. Before this the player could only be reached from a page that had asked for media,
+     * which is a rule nobody should have to know.
+     */
+    private fun showNothingPlaying() {
+        setContentView(R.layout.activity_player_empty)
+        val playing = PlayerService.currentTitle
+        val something = PlayerService.running && !PlayerService.currentUrl.isNullOrBlank()
+        findViewById<TextView>(R.id.emptyMessage).text =
+            if (something && !playing.isNullOrBlank()) {
+                getString(R.string.player_now_playing, playing)
+            } else {
+                getString(R.string.player_nothing_playing)
+            }
+        findViewById<TextView>(R.id.emptyOpen).apply {
+            visibility = if (something) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val url = PlayerService.currentUrl ?: return@setOnClickListener
+                startActivity(
+                    PlayerActivity.intent(
+                        this@PlayerActivity,
+                        url,
+                        PlayerService.currentTitle,
+                        PlayerService.currentReferer,
+                        PlayerService.currentReferer,
+                        PlayerService.currentAudio
+                    )
+                )
+            }
+        }
+        findViewById<TextView>(R.id.emptyYoutube).setOnClickListener {
+            startActivity(Intent(this, YoutubeActivity::class.java))
+        }
+        findViewById<TextView>(R.id.emptyClose).setOnClickListener { finish() }
     }
 
     private fun start() {
@@ -202,7 +251,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        playerView.player = null
+        if (::playerView.isInitialized) playerView.player = null
         future?.let { MediaController.releaseFuture(it) }
         future = null
         controller = null
