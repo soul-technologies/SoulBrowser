@@ -71,6 +71,10 @@ object YoutubeApi {
             ServiceList.YouTube,
             SearchQueryHandler(searchUrl, searchUrl, query, emptyList(), "")
         )
+        // getInitialPage() only reads what onFetchPage() stored, and Kotlin's property syntax
+        // reaches straight past the wrapper that fetches. Without this the page is empty and the
+        // extractor dereferences null - which is exactly what it did.
+        extractor.fetchPage()
         val page = extractor.initialPage
         val items = page.items
             .filterIsInstance<StreamInfoItem>()
