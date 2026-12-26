@@ -114,6 +114,14 @@ object YoutubeApi {
         Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""), where(e))
     }
 
+    /**
+     * True when YouTube itself refused this network, rather than the app failing: it answers
+     * anonymous playback with "Sign in to confirm that you're not a bot" from addresses it does
+     * not trust. The screen says that in his words instead of a generic failure.
+     */
+    fun isNetworkRefusal(reason: String): Boolean =
+        reason.contains("SignInConfirmNotBot") || reason.contains("LOGIN_REQUIRED")
+
     /** The first few frames of a failure, so a broken YouTube can be traced from the log alone. */
     private fun where(e: Throwable): String =
         e.stackTrace.take(6).joinToString(" <- ") {
