@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player screen with nothing to play, so the feature can be found from the menu. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/soul_bg"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingBottom="18dp"
+        android:text="@string/player_menu"
+        android:textColor="@color/soul_text"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/emptyMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="22dp"
+        android:textColor="@color/soul_text_dim"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/emptyOpen"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@color/soul_field"
+        android:gravity="center"
+        android:text="@string/player_open_current"
+        android:textColor="@color/soul_accent"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/emptyYoutube"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:background="@color/soul_field"
+        android:gravity="center"
+        android:text="@string/player_open_youtube"
+        android:textColor="@color/soul_text"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/emptyClose"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/player_close"
+        android:textColor="@color/soul_text_dim"
+        android:textSize="15sp" />
+</LinearLayout>
