@@ -326,6 +326,7 @@ class DiagnosticsActivity : AppCompatActivity() {
             val desugared = javaApiProbe()
             var count = -1
             var playable = false
+            var blocked: String? = null
             var broken: String? = null
             when (val result = YoutubeApi.search("test")) {
                 is YoutubeApi.Result.Ok -> {
@@ -337,8 +338,18 @@ class DiagnosticsActivity : AppCompatActivity() {
                         when (val resolved = YoutubeApi.resolve(first.url)) {
                             is YoutubeApi.Result.Ok -> playable = resolved.value.videoUrl != null ||
                                 resolved.value.videoOnlyUrl != null
-                            is YoutubeApi.Result.Failed ->
-                                broken = "playable " + resolved.reason + " | " + resolved.trace
+                            is YoutubeApi.Result.Failed -> {
+                                // YouTube sometimes refuses anonymous playback from networks it
+                                // does not trust (a datacenter address, for one). That is not a
+                                // break in the app, so it is reported as its own verdict.
+                                if (resolved.reason.contains("SignInConfirmNotBot") ||
+                                    resolved.reason.contains("LOGIN_REQUIRED")
+                                ) {
+                                    blocked = resolved.reason.take(160)
+                                } else {
+                                    broken = "playable " + resolved.reason + " | " + resolved.trace
+                                }
+                            }
                         }
                     }
                 }
@@ -351,7 +362,14 @@ class DiagnosticsActivity : AppCompatActivity() {
                 Log.i(TAG, "YOUTUBE trail=" + trail.take(220))
                 if (broken != null) Log.i(TAG, "YOUTUBE broken=" + broken.take(220))
                 Log.i(TAG, "YOUTUBE results=$count")
-                Log.i(TAG, "YOUTUBE playable=$playable")
+                Log.i(
+                    TAG,
+                    when {
+                        playable -> "YOUTUBE playable=true"
+                        blocked != null -> "YOUTUBE playable=blocked reason=" + blocked
+                        else -> "YOUTUBE playable=false"
+                    }
+                )
                 addResult(YOUTUBE_LABEL, if (count > 0) count.toString() else getString(R.string.diag_fail), count > 0)
                 addResult(
                     YOUTUBE_PLAY_LABEL,
