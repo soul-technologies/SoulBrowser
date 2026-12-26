@@ -332,26 +332,38 @@ class DiagnosticsActivity : AppCompatActivity() {
             when (val result = YoutubeApi.search("test")) {
                 is YoutubeApi.Result.Ok -> {
                     count = result.value.size
-                    val first = result.value.firstOrNull()
-                    if (first == null) {
+                    if (result.value.isEmpty()) {
                         broken = "no-results"
                     } else {
-                        when (val resolved = YoutubeApi.resolve(first.url)) {
-                            is YoutubeApi.Result.Ok -> {
-                                playable = resolved.value.videoUrl != null ||
-                                    resolved.value.videoOnlyUrl != null
-                                via = resolved.value.via
-                            }
-                            is YoutubeApi.Result.Failed -> {
-                                // YouTube sometimes refuses anonymous playback from networks it
-                                // does not trust (a datacenter address, for one). That is not a
-                                // break in the app, so it is reported as its own verdict.
-                                if (YoutubeApi.isNetworkRefusal(resolved.reason)) {
-                                    blocked = resolved.reason.take(160)
-                                } else {
+                        // Up to three results: a single unavailable video is not a broken app,
+                        // and the first search hit is sometimes a live or region-blocked one.
+                        var tried = 0
+                        for (item in result.value.take(3)) {
+                            tried++
+                            when (val resolved = YoutubeApi.resolve(item.url)) {
+                                is YoutubeApi.Result.Ok -> {
+                                    playable = resolved.value.videoUrl != null ||
+                                        resolved.value.videoOnlyUrl != null
+                                    via = resolved.value.via
+                                    if (playable) {
+                                        broken = null
+                                        break
+                                    }
+                                }
+                                is YoutubeApi.Result.Failed -> {
+                                    // YouTube sometimes refuses anonymous playback from networks
+                                    // it does not trust (a datacenter address, for one). That is
+                                    // not a break in the app, so it gets its own verdict.
+                                    if (YoutubeApi.isNetworkRefusal(resolved.reason)) {
+                                        blocked = resolved.reason.take(160)
+                                        break
+                                    }
                                     broken = "playable " + resolved.reason + " | " + resolved.trace
                                 }
                             }
+                        }
+                        if (broken != null && blocked == null && !playable) {
+                            broken = "tried $tried results, none playable: " + broken
                         }
                     }
                 }
@@ -360,7 +372,7 @@ class DiagnosticsActivity : AppCompatActivity() {
             val trail = YtDownloader.trail
             YtDownloader.trace = false
             runOnUiThread {
-                Log.i(TAG, "DESUGAR ok=${desugared.first} why=${desugared.second} sdk=" + android.os.Build.VERSION.SDK_INT)
+                Log.i(TAG, "DESUGAR " + desugared)
                 Log.i(TAG, "YOUTUBE trail=" + trail.take(220))
                 if (broken != null) Log.i(TAG, "YOUTUBE broken=" + broken.take(220))
                 Log.i(TAG, "YOUTUBE results=$count")
@@ -388,13 +400,18 @@ class DiagnosticsActivity : AppCompatActivity() {
      * Map.of, URLEncoder.encode with a charset). The build desugars them; this proves on the
      * phone itself that the desugaring is really there, instead of assuming it.
      */
-    private fun javaApiProbe(): Pair<Boolean, String> = try {
-        val enc = java.net.URLEncoder.encode("a b", java.nio.charset.StandardCharsets.UTF_8)
-        val list = java.util.List.of("a").size
-        val map = java.util.Map.of("a", "b")["a"]
-        Pair(enc == "a+b" && list == 1 && map == "b", "")
-    } catch (t: Throwable) {
-        Pair(false, t.javaClass.simpleName + ": " + (t.message ?: "").take(90))
+    private fun javaApiProbe(): String {
+        val util = try {
+            java.util.List.of("a").size == 1 && java.util.Map.of("a", "b")["a"] == "b"
+        } catch (t: Throwable) {
+            false
+        }
+        val net = try {
+            java.net.URLEncoder.encode("a b", java.nio.charset.StandardCharsets.UTF_8) == "a+b"
+        } catch (t: Throwable) {
+            false
+        }
+        return "util=$util net=$net sdk=" + android.os.Build.VERSION.SDK_INT
     }
 
     private fun addTitle(text: String) {
