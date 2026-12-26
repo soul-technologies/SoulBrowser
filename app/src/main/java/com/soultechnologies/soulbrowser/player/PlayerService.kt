@@ -80,6 +80,10 @@ class PlayerService : MediaSessionService() {
     private fun prepare(intent: Intent) {
         running = true
         val url = intent.getStringExtra(EXTRA_URL) ?: return
+        currentUrl = url
+        currentTitle = intent.getStringExtra(EXTRA_TITLE)
+        currentReferer = intent.getStringExtra(EXTRA_REFERER)
+        currentAudio = intent.getStringExtra(EXTRA_AUDIO_URL)
         val headers = HashMap<String, String>()
         intent.getStringExtra(EXTRA_REFERER)?.let { if (it.isNotEmpty()) headers["Referer"] = it }
         intent.getStringExtra(EXTRA_COOKIE)?.let { if (it.isNotEmpty()) headers["Cookie"] = it }
@@ -142,6 +146,10 @@ class PlayerService : MediaSessionService() {
 
     override fun onDestroy() {
         running = false
+        currentUrl = null
+        currentTitle = null
+        currentReferer = null
+        currentAudio = null
         session?.release()
         session = null
         player?.release()
@@ -153,6 +161,19 @@ class PlayerService : MediaSessionService() {
         /** True while the player service is up; the self-check reads it. */
         @Volatile
         var running: Boolean = false
+
+        /** What is playing right now, so the player screen can say it and reopen it. */
+        @Volatile
+        var currentUrl: String? = null
+
+        @Volatile
+        var currentTitle: String? = null
+
+        @Volatile
+        var currentReferer: String? = null
+
+        @Volatile
+        var currentAudio: String? = null
 
         const val ACTION_PLAY = "com.soultechnologies.soulbrowser.PLAYER_PLAY"
 
