@@ -342,9 +342,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                                 // YouTube sometimes refuses anonymous playback from networks it
                                 // does not trust (a datacenter address, for one). That is not a
                                 // break in the app, so it is reported as its own verdict.
-                                if (resolved.reason.contains("SignInConfirmNotBot") ||
-                                    resolved.reason.contains("LOGIN_REQUIRED")
-                                ) {
+                                if (YoutubeApi.isNetworkRefusal(resolved.reason)) {
                                     blocked = resolved.reason.take(160)
                                 } else {
                                     broken = "playable " + resolved.reason + " | " + resolved.trace
