@@ -326,6 +326,7 @@ class DiagnosticsActivity : AppCompatActivity() {
             val desugared = javaApiProbe()
             var count = -1
             var playable = false
+            var via = ""
             var blocked: String? = null
             var broken: String? = null
             when (val result = YoutubeApi.search("test")) {
@@ -336,8 +337,11 @@ class DiagnosticsActivity : AppCompatActivity() {
                         broken = "no-results"
                     } else {
                         when (val resolved = YoutubeApi.resolve(first.url)) {
-                            is YoutubeApi.Result.Ok -> playable = resolved.value.videoUrl != null ||
-                                resolved.value.videoOnlyUrl != null
+                            is YoutubeApi.Result.Ok -> {
+                                playable = resolved.value.videoUrl != null ||
+                                    resolved.value.videoOnlyUrl != null
+                                via = resolved.value.via
+                            }
                             is YoutubeApi.Result.Failed -> {
                                 // YouTube sometimes refuses anonymous playback from networks it
                                 // does not trust (a datacenter address, for one). That is not a
@@ -363,7 +367,7 @@ class DiagnosticsActivity : AppCompatActivity() {
                 Log.i(
                     TAG,
                     when {
-                        playable -> "YOUTUBE playable=true"
+                        playable -> "YOUTUBE playable=true via=" + via.ifBlank { "extractor" }
                         blocked != null -> "YOUTUBE playable=blocked reason=" + blocked
                         else -> "YOUTUBE playable=false"
                     }
