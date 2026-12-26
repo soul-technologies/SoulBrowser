@@ -347,7 +347,7 @@ class DiagnosticsActivity : AppCompatActivity() {
             val trail = YtDownloader.trail
             YtDownloader.trace = false
             runOnUiThread {
-                Log.i(TAG, "DESUGAR ok=$desugared sdk=" + android.os.Build.VERSION.SDK_INT)
+                Log.i(TAG, "DESUGAR ok=${desugared.first} why=${desugared.second} sdk=" + android.os.Build.VERSION.SDK_INT)
                 Log.i(TAG, "YOUTUBE trail=" + trail.take(220))
                 if (broken != null) Log.i(TAG, "YOUTUBE broken=" + broken.take(220))
                 Log.i(TAG, "YOUTUBE results=$count")
@@ -368,12 +368,13 @@ class DiagnosticsActivity : AppCompatActivity() {
      * Map.of, URLEncoder.encode with a charset). The build desugars them; this proves on the
      * phone itself that the desugaring is really there, instead of assuming it.
      */
-    private fun javaApiProbe(): Boolean = try {
-        java.net.URLEncoder.encode("a b", java.nio.charset.StandardCharsets.UTF_8) == "a+b" &&
-            java.util.List.of("a").size == 1 &&
-            java.util.Map.of("a", "b")["a"] == "b"
+    private fun javaApiProbe(): Pair<Boolean, String> = try {
+        val enc = java.net.URLEncoder.encode("a b", java.nio.charset.StandardCharsets.UTF_8)
+        val list = java.util.List.of("a").size
+        val map = java.util.Map.of("a", "b")["a"]
+        Pair(enc == "a+b" && list == 1 && map == "b", "")
     } catch (t: Throwable) {
-        false
+        Pair(false, t.javaClass.simpleName + ": " + (t.message ?: "").take(90))
     }
 
     private fun addTitle(text: String) {
