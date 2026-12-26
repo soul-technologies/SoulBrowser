@@ -35,7 +35,9 @@ object YoutubeApi {
         val audioUrl: String?,
         val videoOnlyUrl: String?,
         val isLive: Boolean,
-        val durationSeconds: Long
+        val durationSeconds: Long,
+        /** Which identity got the streams: the extractor's desktop one, or the app's own. */
+        val via: String = "extractor"
     )
 
     sealed class Result<out T> {
@@ -111,7 +113,34 @@ object YoutubeApi {
             )
         )
     } catch (e: Throwable) {
-        Result.Failed(e.javaClass.simpleName + ": " + (e.message ?: ""), where(e))
+        val reason = e.javaClass.simpleName + ": " + (e.message ?: "")
+        // YouTube refuses the extractor's desktop identity on some networks - a VPN or a
+        // datacenter address gets "sign in to confirm you're not a bot". The app's own identity
+        // is not refused the same way, so it is asked second.
+        val second = YtClientPlayer.resolve(videoIdOf(videoUrl))
+        if (second != null && (second.videoUrl != null || second.videoOnlyUrl != null)) {
+            Result.Ok(
+                Playable(
+                    title = second.title,
+                    uploader = "",
+                    videoUrl = second.videoUrl,
+                    audioUrl = second.audioUrl,
+                    videoOnlyUrl = second.videoOnlyUrl,
+                    isLive = false,
+                    durationSeconds = 0,
+                    via = "app-client"
+                )
+            )
+        } else {
+            Result.Failed(reason, where(e))
+        }
+    }
+
+    /** The eleven-character id, from a watch link or a youtu.be one. */
+    private fun videoIdOf(url: String): String {
+        Regex("[?&]v=([A-Za-z0-9_-]{11})").find(url)?.let { return it.groupValues[1] }
+        Regex("youtu\\.be/([A-Za-z0-9_-]{11})").find(url)?.let { return it.groupValues[1] }
+        return ""
     }
 
     /**
