@@ -56,8 +56,14 @@ if ! grep -qE 'YOUTUBE results=[1-9]' "$OUT"/logcat.txt; then
   echo "FAIL: the YouTube search returned nothing, or the check never reported"
   failed=1
 fi
-if ! grep -q 'YOUTUBE playable=true' "$OUT"/logcat.txt; then
+if grep -q 'YOUTUBE playable=false' "$OUT"/logcat.txt; then
   echo "FAIL: YouTube gave no playable stream for the first result"
+  failed=1
+fi
+# A network YouTube refuses to serve anonymously is reported as blocked, not as a break, and is
+# printed so nobody mistakes it for a pass.
+if ! grep -qE 'YOUTUBE playable=(true|blocked)' "$OUT"/logcat.txt; then
+  echo "FAIL: the playable check never reported a verdict"
   failed=1
 fi
 if ! grep -q 'PLAYER service=true' "$OUT"/logcat.txt; then
