@@ -126,6 +126,7 @@
     <string name="yt_no_results">مفيش نتايج</string>
     <string name="yt_failed">يوتيوب مش راضي يرد دلوقتي، جرّب تاني</string>
     <string name="yt_opening">بيفتح…</string>
+    <string name="yt_network_refused">يوتيوب رفض يشغّل الفيديو من الشبكة اللي انت عليها. جرّب شبكة تانية، أو افتحه في المتصفح.</string>
     <string name="yt_cannot_play">يوتيوب غيّر حاجة والمشغل مش قادر يجيب الفيديو ده. تقدر تفتحه في المتصفح.</string>
     <string name="yt_thumb">صورة الفيديو</string>
     <string name="player_audio_only_on">صوت بس</string>
