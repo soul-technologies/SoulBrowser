@@ -548,6 +548,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         popup.menu.add(0, 14, 11, getString(R.string.downloads))
         popup.menu.add(0, 11, 11, getString(R.string.settings))
         popup.menu.add(0, 12, 11, getString(R.string.diagnostics))
+        popup.menu.add(0, 19, 11, getString(R.string.player_menu))
         popup.menu.add(0, 17, 11, getString(R.string.youtube_mode))
         if (caughtMedia() != null) {
             popup.menu.add(0, 18, 11, getString(R.string.play_in_player))
@@ -583,6 +584,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             15 -> toggleSiteBlocking()
             16 -> enterPip()
             17 -> startActivity(Intent(this, YoutubeActivity::class.java))
+            19 -> startActivity(com.soultechnologies.soulbrowser.player.PlayerActivity.emptyIntent(this))
             18 -> playCaughtMedia()
         }
     }
