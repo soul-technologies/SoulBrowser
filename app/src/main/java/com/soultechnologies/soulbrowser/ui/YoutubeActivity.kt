@@ -126,7 +126,15 @@ class YoutubeActivity : AppCompatActivity() {
                             )
                         )
                     }
-                    is YoutubeApi.Result.Failed -> say(getString(R.string.yt_cannot_play), showBrowser = true)
+                    is YoutubeApi.Result.Failed ->
+                        say(
+                            if (YoutubeApi.isNetworkRefusal(resolved.reason)) {
+                                getString(R.string.yt_network_refused)
+                            } else {
+                                getString(R.string.yt_cannot_play)
+                            },
+                            showBrowser = true
+                        )
                 }
             }
         }.start()
