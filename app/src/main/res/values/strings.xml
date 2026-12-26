@@ -126,6 +126,12 @@
     <string name="yt_no_results">مفيش نتايج</string>
     <string name="yt_failed">يوتيوب مش راضي يرد دلوقتي، جرّب تاني</string>
     <string name="yt_opening">بيفتح…</string>
+    <string name="player_menu">المشغل</string>
+    <string name="player_nothing_playing">مفيش حاجة بتشتغل دلوقتي. افتح يوتيوب من هنا، أو شغّل أي حاجة من المتصفح واختار «شغّل في المشغل».</string>
+    <string name="player_now_playing">بيتشغّل دلوقتي: %1$s</string>
+    <string name="player_open_current">افتح اللي بيتشغّل</string>
+    <string name="player_open_youtube">افتح يوتيوب</string>
+    <string name="player_close">اقفل</string>
     <string name="yt_network_refused">يوتيوب رفض يشغّل الفيديو من الشبكة اللي انت عليها. لو في VPN شغّال اقفله وجرّب، أو جرّب شبكة تانية، أو افتحه في المتصفح.</string>
     <string name="yt_cannot_play">يوتيوب غيّر حاجة والمشغل مش قادر يجيب الفيديو ده. تقدر تفتحه في المتصفح.</string>
     <string name="yt_thumb">صورة الفيديو</string>
