@@ -37,13 +37,15 @@ object FilterParser {
     private val SECTIONS = setOf(HOSTS, THIRD, EXCEPTIONS, PATHS, PATH_EXCEPTIONS, COSMETIC, COSMETIC_DOMAIN)
 
     fun parse(lines: Sequence<String>): FilterRules {
-        val hosts = HashSet<String>(200000)
-        val thirdParty = HashSet<String>(16000)
+        // Sized from what the list usually holds, not from the largest it could ever be: the
+        // table grows if it has to, and an empty 200k-bucket table costs him memory for nothing.
+        val hosts = HashSet<String>(1 shl 16)
+        val thirdParty = HashSet<String>(1 shl 12)
         val exceptions = HashSet<String>(1024)
-        val paths = HashMap<String, MutableList<String>>(12000)
+        val paths = HashMap<String, MutableList<String>>(1 shl 13)
         val pathExceptions = HashMap<String, MutableList<String>>(512)
         val cosmetic = ArrayList<String>(1600)
-        val cosmeticByDomain = HashMap<String, MutableList<String>>(12000)
+        val cosmeticByDomain = HashMap<String, MutableList<String>>(1 shl 12)
 
         var section = ""
         for (raw in lines) {
@@ -84,24 +86,37 @@ object FilterParser {
         )
     }
 
-    /** Combines the compiled list with a small hand-kept one, so an update cannot lose it. */
+    /**
+     * Combines the compiled list with a small hand-kept one, so an update cannot lose it.
+     *
+     * Added into the first list rather than into copies of it: the host set holds a couple of
+     * hundred thousand entries, and copying it while both copies were alive was tens of megabytes
+     * of peak memory on a 4 GB phone at startup.
+     */
     fun merge(a: FilterRules, b: FilterRules): FilterRules {
-        val paths = HashMap<String, MutableList<String>>(a.pathRules.size + b.pathRules.size)
-        for ((k, v) in a.pathRules) paths[k] = ArrayList(v)
+        val hosts = a.hosts as? MutableSet<String> ?: HashSet(a.hosts)
+        hosts.addAll(b.hosts)
+        val thirdParty = a.thirdPartyHosts as? MutableSet<String> ?: HashSet(a.thirdPartyHosts)
+        thirdParty.addAll(b.thirdPartyHosts)
+        val exceptions = a.exceptions as? MutableSet<String> ?: HashSet(a.exceptions)
+        exceptions.addAll(b.exceptions)
+        val paths = a.pathRules as? MutableMap<String, MutableList<String>> ?: HashMap(a.pathRules)
         for ((k, v) in b.pathRules) paths.getOrPut(k) { ArrayList(2) }.addAll(v)
-        val pathExceptions = HashMap<String, MutableList<String>>(a.pathExceptions.size + b.pathExceptions.size)
-        for ((k, v) in a.pathExceptions) pathExceptions[k] = ArrayList(v)
+        val pathExceptions = a.pathExceptions as? MutableMap<String, MutableList<String>>
+            ?: HashMap(a.pathExceptions)
         for ((k, v) in b.pathExceptions) pathExceptions.getOrPut(k) { ArrayList(2) }.addAll(v)
-        val cosmeticByDomain = HashMap<String, MutableList<String>>(a.cosmeticByDomain.size + b.cosmeticByDomain.size)
-        for ((k, v) in a.cosmeticByDomain) cosmeticByDomain[k] = ArrayList(v)
+        val cosmeticByDomain = a.cosmeticByDomain as? MutableMap<String, MutableList<String>>
+            ?: HashMap(a.cosmeticByDomain)
         for ((k, v) in b.cosmeticByDomain) cosmeticByDomain.getOrPut(k) { ArrayList(2) }.addAll(v)
+        val cosmetic = a.cosmetic as? MutableList<String> ?: ArrayList(a.cosmetic)
+        cosmetic.addAll(b.cosmetic)
         return FilterRules(
-            hosts = a.hosts + b.hosts,
-            thirdPartyHosts = a.thirdPartyHosts + b.thirdPartyHosts,
-            exceptions = a.exceptions + b.exceptions,
+            hosts = hosts,
+            thirdPartyHosts = thirdParty,
+            exceptions = exceptions,
             pathRules = paths,
             pathExceptions = pathExceptions,
-            cosmetic = a.cosmetic + b.cosmetic,
+            cosmetic = cosmetic,
             cosmeticByDomain = cosmeticByDomain
         )
     }
