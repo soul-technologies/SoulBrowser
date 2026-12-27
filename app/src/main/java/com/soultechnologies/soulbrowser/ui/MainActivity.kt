@@ -56,6 +56,7 @@ import com.soultechnologies.soulbrowser.web.MediaScript
 import com.soultechnologies.soulbrowser.web.MediaState
 import com.soultechnologies.soulbrowser.web.SoulChromeClient
 import com.soultechnologies.soulbrowser.web.SoulWebViewClient
+import java.util.concurrent.Executors
 
 /**
  * The browser itself: an address bar, a handful of tabs, and one WebView per tab.
@@ -93,6 +94,16 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     private var pendingDownload: Array<String>? = null
 
     private val tabs = ArrayList<TabEntry>()
+
+    /** History writes happen here, never on the thread that is drawing the page. */
+    private val io = Executors.newSingleThreadExecutor()
+
+    /** A line for him at the top of the screen, until the next page or six seconds. */
+    private var noticeText: String? = null
+    private val clearNotice = Runnable {
+        noticeText = null
+        updateBlockStatus()
+    }
     private var activeTab: TabEntry? = null
     private var nextTabId = 1L
     private var fullscreenView: View? = null
@@ -116,7 +127,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         askForNotificationPermission()
         applySystemBarInsets()
         CookieManager.getInstance().setAcceptCookie(true)
-        newTab(null)
+        if (!restoreTabs()) newTab(null)
         handleIntent(intent)
     }
 
@@ -225,6 +236,26 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     }
 
     // ---------------------------------------------------------------- tabs
+
+    /**
+     * Brings back the tabs he had. MIUI kills a background app whenever it likes, and without
+     * this he came back to one blank tab and lost where he was.
+     */
+    private fun restoreTabs(): Boolean {
+        val saved = settings.openTabs.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+        if (saved.isEmpty()) return false
+        for (url in saved) newTab(url)
+        val index = settings.activeTabIndex.coerceIn(0, tabs.size - 1)
+        showTab(tabs[index])
+        return true
+    }
+
+    private fun saveTabs() {
+        if (tabs.isEmpty()) return
+        val urls = tabs.map { tab -> tab.webView?.url ?: tab.url }
+        settings.openTabs = urls.joinToString("\n")
+        settings.activeTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
+    }
 
     private fun newTab(url: String?): TabEntry {
         val tab = TabEntry(nextTabId++)
@@ -355,7 +386,9 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         s.javaScriptCanOpenWindowsAutomatically = false
         s.setSupportMultipleWindows(false)
         s.cacheMode = WebSettings.LOAD_DEFAULT
-        s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        // A browser has to open old pages, including the ones that mix http content into an
+        // https page. The address bar and the banner say when a page is not secure.
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         s.userAgentString = if (settings.desktopMode) Settings.DESKTOP_UA else Settings.MOBILE_UA
         // The home page ships inside the APK, so file access stays on for assets only.
         s.allowFileAccess = true
@@ -419,6 +452,10 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     // ---------------------------------------------------------------- callbacks
 
     override fun onPageStarted(url: String) {
+        // He left the page that was playing: its sound has no reason to keep a service alive.
+        val playing = playingTab
+        if (playing != null && playing === activeTab && !url.startsWith("file:")) stopPlayback()
+        noticeText = null
         mediaBar.visibility = View.GONE
         if (url.startsWith("http")) {
             progressBar.visibility = View.VISIBLE
@@ -440,9 +477,16 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
             tab.url = url
             if (title.isNotBlank()) tab.title = title
         }
-        if (url.startsWith("http")) historyStore.add(url, title)
+        // Reading and rewriting the whole history file belongs on a background thread, not on
+        // the moment the page becomes usable.
+        if (url.startsWith("http")) {
+            val pageUrl = url
+            val pageTitle = title
+            io.execute { runCatching { historyStore.add(pageUrl, pageTitle) } }
+        }
         if (!address.hasFocus()) address.setText(displayAddress(url))
         updateNavigation()
+        updateBlockStatus()
     }
 
     override fun onProgressChanged(progress: Int) {
@@ -611,10 +655,58 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
         ).show()
     }
 
+    /** One line at the top of the screen, for six seconds or until the next page starts. */
+    private fun showNotice(text: String) {
+        noticeText = text
+        updateBlockStatus()
+        mainColumn.removeCallbacks(clearNotice)
+        mainColumn.postDelayed(clearNotice, 6000)
+    }
+
+    override fun onPageError(url: String) {
+        showNotice(getString(R.string.page_error))
+    }
+
+    /**
+     * The page's renderer process died. The app stays up, the dead tab is closed, and he is told
+     * why - the alternative was the whole browser disappearing without a word.
+     */
+    override fun onRendererGone(view: WebView) {
+        runOnUiThread {
+            val tab = tabs.firstOrNull { it.webView === view }
+            if (tab != null && tab === playingTab) stopPlayback()
+            if (tab != null) {
+                tab.webView = null
+                try {
+                    webContainer.removeView(view)
+                    view.destroy()
+                } catch (e: Throwable) {
+                    // A renderer that is already gone cannot be destroyed again.
+                }
+                closeTab(tab)
+            }
+            showNotice(getString(R.string.renderer_gone))
+        }
+    }
+
     private fun updateBlockStatus() {
-        val paused = isCurrentSitePaused()
-        blockStatus.visibility = if (paused) View.VISIBLE else View.GONE
-        blockStatus.text = getString(R.string.block_paused_banner)
+        val notice = noticeText
+        val insecure = activeTab?.webView?.url?.startsWith("http://") == true
+        when {
+            notice != null -> {
+                blockStatus.visibility = View.VISIBLE
+                blockStatus.text = notice
+            }
+            insecure -> {
+                blockStatus.visibility = View.VISIBLE
+                blockStatus.text = getString(R.string.insecure_page)
+            }
+            isCurrentSitePaused() -> {
+                blockStatus.visibility = View.VISIBLE
+                blockStatus.text = getString(R.string.block_paused_banner)
+            }
+            else -> blockStatus.visibility = View.GONE
+        }
     }
 
     /** Long press on an image, a media element or a file link. */
@@ -940,7 +1032,11 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
     }
 
     private fun stopPlayback() {
-        playingTab?.webView?.evaluateJavascript("window.__sbToggle && window.__sbToggle(false)", null)
+        try {
+            playingTab?.webView?.evaluateJavascript("window.__sbToggle && window.__sbToggle(false)", null)
+        } catch (e: Throwable) {
+            // The page is gone; the service still has to stop.
+        }
         playingTab = null
         playingVideo = false
         playingPaused = false
@@ -976,6 +1072,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
 
     override fun onPause() {
         super.onPause()
+        saveTabs()
         // Leaving the app must not stop what he started; the service keeps it alive.
         if (playingTab == null) activeTab?.webView?.onPause()
     }
@@ -1009,6 +1106,7 @@ class MainActivity : AppCompatActivity(), SoulWebViewClient.Callbacks, SoulChrom
 
     override fun onDestroy() {
         PlaybackService.controls = null
+        io.shutdown()
         super.onDestroy()
         if (settings.clearOnExit && isFinishing) {
             CookieManager.getInstance().removeAllCookies(null)
