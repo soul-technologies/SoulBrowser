@@ -126,6 +126,9 @@
     <string name="yt_no_results">مفيش نتايج</string>
     <string name="yt_failed">يوتيوب مش راضي يرد دلوقتي، جرّب تاني</string>
     <string name="yt_opening">بيفتح…</string>
+    <string name="renderer_gone">الصفحة دي استهلكت ذاكرة أكتر من المسموح، فقفلتها. باقي التابات زي ما هي.</string>
+    <string name="page_error">الصفحة مش عرفت تفتح. جرّب تاني أو افتحها في تاب جديد.</string>
+    <string name="insecure_page">الصفحة دي مش مؤمّنة (http) — أي حاجة بتكتبها فيها ممكن حد يشوفها.</string>
     <string name="player_menu">المشغل</string>
     <string name="player_nothing_playing">مفيش حاجة بتشتغل دلوقتي. افتح يوتيوب من هنا، أو شغّل أي حاجة من المتصفح واختار «شغّل في المشغل».</string>
     <string name="player_now_playing">بيتشغّل دلوقتي: %1$s</string>
