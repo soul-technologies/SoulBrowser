@@ -39,8 +39,18 @@ class Settings(context: Context) {
         get() = prefs.getString("homepage", UrlUtils.SEARCH_HOME) ?: UrlUtils.SEARCH_HOME
         set(value) = prefs.edit().putString("homepage", value).apply()
 
-    /** Sites where he turned the blocking off, by host. */
-    fun pausedHosts(): Set<String> = prefs.getStringSet("paused_hosts", emptySet())?.toSet() ?: emptySet()
+    /**
+     * Sites where he turned the blocking off, by host.
+     *
+     * Read from memory, not from the preferences: the request path asks this for every subresource
+     * the page loads, and copying the stored set on each request was work on the network thread.
+     */
+    fun pausedHosts(): Set<String> {
+        pausedCache?.let { return it }
+        val set = prefs.getStringSet("paused_hosts", emptySet())?.toHashSet() ?: HashSet()
+        pausedCache = set
+        return set
+    }
 
     fun isPaused(host: String?): Boolean = host != null && pausedHosts().contains(host)
 
@@ -48,7 +58,18 @@ class Settings(context: Context) {
         val set = pausedHosts().toMutableSet()
         if (paused) set.add(host) else set.remove(host)
         prefs.edit().putStringSet("paused_hosts", set).apply()
+        pausedCache = set
     }
+
+    /** The tabs that were open when he left, one address per line, so they come back. */
+    var openTabs: String
+        get() = prefs.getString("open_tabs", "") ?: ""
+        set(value) = prefs.edit().putString("open_tabs", value).apply()
+
+    /** Which of those tabs was in front. */
+    var activeTabIndex: Int
+        get() = prefs.getInt("active_tab_index", 0)
+        set(value) = prefs.edit().putInt("active_tab_index", value).apply()
 
     var filterUrl: String
         get() = prefs.getString("filter_url", DEFAULT_FILTER_URL) ?: DEFAULT_FILTER_URL
@@ -63,6 +84,10 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putInt("filter_rules", value).apply()
 
     companion object {
+        /** Shared by every Settings instance: one copy of the paused sites, kept up to date. */
+        @Volatile
+        private var pausedCache: Set<String>? = null
+
         const val DEFAULT_FILTER_URL =
             "https://raw.githubusercontent.com/soul-technologies/SoulBrowser/main/app/src/main/assets/filters/soulbrowser-filters.txt"
 
