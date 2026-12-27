@@ -540,6 +540,8 @@ class DiagnosticsActivity : AppCompatActivity() {
             override fun onPageStarted(url: String) {}
             override fun onPageFinished(url: String, title: String) {}
             override fun onAppScheme(url: String): Boolean = false
+            override fun onPageError(url: String) {}
+            override fun onRendererGone(view: android.webkit.WebView) {}
         }
 
         /** The three checks that site runs, recording instead of covering the page. */
