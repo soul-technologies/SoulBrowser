@@ -149,7 +149,15 @@ object YoutubeApi {
      * not trust. The screen says that in his words instead of a generic failure.
      */
     fun isNetworkRefusal(reason: String): Boolean =
-        reason.contains("SignInConfirmNotBot") || reason.contains("LOGIN_REQUIRED")
+        reason.contains("SignInConfirmNotBot") ||
+            reason.contains("LOGIN_REQUIRED") ||
+            // YouTube answers a refused address with a block page instead of JSON, or with a
+            // plain 403/429 on the player endpoint. That is the network, not the app.
+            reason.contains("Got HTML document, expected JSON response") ||
+            reason.contains("HTTP 403") ||
+            reason.contains("HTTP 429") ||
+            reason.contains("code: 403") ||
+            reason.contains("code: 429")
 
     /** The first few frames of a failure, so a broken YouTube can be traced from the log alone. */
     private fun where(e: Throwable): String =
