@@ -23,7 +23,9 @@ object MediaCatcher {
     )
 
     private const val MAX_PER_PAGE = 30
-    private val byPage = HashMap<String, MutableList<Candidate>>()
+    /** Pages are forgotten oldest-first: a long session must not keep every page it ever opened. */
+    private const val MAX_PAGES = 8
+    private val byPage = object : LinkedHashMap<String, MutableList<Candidate>>(16, 0.75f, true) {}
 
     /** Extensions worth offering, in the order that is most likely to play as one file. */
     private val KINDS = listOf(
@@ -55,6 +57,10 @@ object MediaCatcher {
             if (list.any { it.url == url }) return
             list.add(Candidate(url, kind, pageUrl, title ?: "", System.currentTimeMillis()))
             while (list.size > MAX_PER_PAGE) list.removeAt(0)
+            val keys = byPage.keys.toList()
+            if (keys.size > MAX_PAGES) {
+                for (i in 0 until keys.size - MAX_PAGES) byPage.remove(keys[i])
+            }
         }
     }
 
