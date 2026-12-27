@@ -89,9 +89,10 @@ object FilterParser {
     /**
      * Combines the compiled list with a small hand-kept one, so an update cannot lose it.
      *
-     * Added into the first list rather than into copies of it: the host set holds a couple of
-     * hundred thousand entries, and copying it while both copies were alive was tens of megabytes
-     * of peak memory on a 4 GB phone at startup.
+     * The host sets hold a couple of hundred thousand entries, so the second list is added into
+     * the loaded one instead of into a copy of it: both copies alive at once was tens of
+     * megabytes of peak memory on a 4 GB phone. The path and cosmetic maps are small, and are
+     * copied as before.
      */
     fun merge(a: FilterRules, b: FilterRules): FilterRules {
         val hosts = a.hosts as? MutableSet<String> ?: HashSet(a.hosts)
@@ -100,23 +101,24 @@ object FilterParser {
         thirdParty.addAll(b.thirdPartyHosts)
         val exceptions = a.exceptions as? MutableSet<String> ?: HashSet(a.exceptions)
         exceptions.addAll(b.exceptions)
-        val paths = a.pathRules as? MutableMap<String, MutableList<String>> ?: HashMap(a.pathRules)
+        val paths = HashMap<String, MutableList<String>>(a.pathRules.size + b.pathRules.size)
+        for ((k, v) in a.pathRules) paths[k] = ArrayList(v)
         for ((k, v) in b.pathRules) paths.getOrPut(k) { ArrayList(2) }.addAll(v)
-        val pathExceptions = a.pathExceptions as? MutableMap<String, MutableList<String>>
-            ?: HashMap(a.pathExceptions)
+        val pathExceptions =
+            HashMap<String, MutableList<String>>(a.pathExceptions.size + b.pathExceptions.size)
+        for ((k, v) in a.pathExceptions) pathExceptions[k] = ArrayList(v)
         for ((k, v) in b.pathExceptions) pathExceptions.getOrPut(k) { ArrayList(2) }.addAll(v)
-        val cosmeticByDomain = a.cosmeticByDomain as? MutableMap<String, MutableList<String>>
-            ?: HashMap(a.cosmeticByDomain)
+        val cosmeticByDomain =
+            HashMap<String, MutableList<String>>(a.cosmeticByDomain.size + b.cosmeticByDomain.size)
+        for ((k, v) in a.cosmeticByDomain) cosmeticByDomain[k] = ArrayList(v)
         for ((k, v) in b.cosmeticByDomain) cosmeticByDomain.getOrPut(k) { ArrayList(2) }.addAll(v)
-        val cosmetic = a.cosmetic as? MutableList<String> ?: ArrayList(a.cosmetic)
-        cosmetic.addAll(b.cosmetic)
         return FilterRules(
             hosts = hosts,
             thirdPartyHosts = thirdParty,
             exceptions = exceptions,
             pathRules = paths,
             pathExceptions = pathExceptions,
-            cosmetic = cosmetic,
+            cosmetic = a.cosmetic + b.cosmetic,
             cosmeticByDomain = cosmeticByDomain
         )
     }
