@@ -166,6 +166,12 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun connect() {
+        // Retry builds a new controller: the old future has to be released, or every retry
+        // leaves a connection to the service behind.
+        playerView.player = null
+        controller = null
+        future?.let { MediaController.releaseFuture(it) }
+        future = null
         val token = SessionToken(this, ComponentName(this, PlayerService::class.java))
         val pending = MediaController.Builder(this, token).buildAsync()
         future = pending
