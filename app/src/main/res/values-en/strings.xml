@@ -108,6 +108,9 @@
 
     <string name="block_pause_here">Turn blocking off on this site</string>
     <string name="block_resume_here">Turn blocking back on</string>
+    <string name="renderer_gone">This page used more memory than it is allowed, so it was closed. Your other tabs are untouched.</string>
+    <string name="page_error">The page could not be loaded. Try again, or open it in a new tab.</string>
+    <string name="insecure_page">This page is not secure (http) - anything you type on it can be seen.</string>
     <string name="block_paused_banner">Blocking is off on this site - turn it back on from the menu</string>
     <string name="block_paused_toast">Blocking is off on this site only</string>
     <string name="block_resumed_toast">Blocking is back on</string>
