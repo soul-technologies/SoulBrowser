@@ -30,6 +30,12 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
         fun onPageStarted(url: String)
         fun onPageFinished(url: String, title: String)
         fun onAppScheme(url: String): Boolean
+
+        /** The page could not be loaded at all, so he is told instead of shown Chromium's page. */
+        fun onPageError(url: String)
+
+        /** This page's renderer process is gone; the tab has to be closed. */
+        fun onRendererGone(view: WebView)
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -102,7 +108,15 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
         ) {
             return false
         }
-        // mailto:, tel:, intent:, market: ... hand them to the phone.
+        val scheme = try {
+            Uri.parse(url).scheme?.lowercase().orEmpty()
+        } catch (e: Throwable) {
+            ""
+        }
+        // A page may ask the phone to do a few ordinary things. It may not hand us an intent:
+        // URL, which can name any component of any app with any extras attached - that is how a
+        // web page launches something the phone would never let it reach directly.
+        if (scheme !in EXTERNAL_SCHEMES) return true
         return try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -111,6 +125,25 @@ open class SoulWebViewClient(private val context: Context, private val callbacks
         } catch (e: Throwable) {
             true
         }
+    }
+
+    /** The schemes a browser is expected to pass on to the phone, and nothing else. */
+    private val EXTERNAL_SCHEMES = setOf("mailto", "tel", "sms", "smsto", "mms", "market", "geo")
+
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+        // Returning true keeps the app alive. Without this Android applies its own rule and kills
+        // the whole process, which on a 4 GB phone means every tab and the page he was reading.
+        callbacks.onRendererGone(view)
+        return true
+    }
+
+    override fun onReceivedError(
+        view: WebView,
+        request: WebResourceRequest,
+        error: android.webkit.WebResourceError
+    ) {
+        // Only the page itself matters here: a failed image is not worth a line on the screen.
+        if (request.isForMainFrame) callbacks.onPageError(request.url?.toString().orEmpty())
     }
 
     override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
