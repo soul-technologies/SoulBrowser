@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.soultechnologies.soulbrowser.R
@@ -27,6 +29,13 @@ class DownloadsActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var records: List<DownloadRecord> = emptyList()
     private val lines = ArrayList<String>()
+
+    /** The one adapter the list keeps: replacing it on every tick threw him to the top. */
+    private lateinit var adapter: ArrayAdapter<String>
+
+    /** Querying DownloadManager is IPC per record; it belongs off the thread that draws. */
+    private val io = Executors.newSingleThreadExecutor()
+    private val loading = AtomicBoolean(false)
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -52,6 +61,8 @@ class DownloadsActivity : AppCompatActivity() {
         column.addView(emptyView)
 
         setContentView(column)
+        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, lines)
+        listView.adapter = adapter
         listView.onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
             val record = records.getOrNull(position) ?: return@OnItemClickListener
             val progress = Downloads.progress(this, record.id)
@@ -82,17 +93,38 @@ class DownloadsActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
     }
 
+
     private fun reload() {
-        records = store.all()
-        lines.clear()
-        for (record in records) {
-            val progress = Downloads.progress(this, record.id)
-            lines.add(record.name + "\n" + describe(record, progress))
+        if (!loading.compareAndSet(false, true)) return
+        io.execute {
+            var read: List<DownloadRecord> = emptyList()
+            val built = ArrayList<String>()
+            try {
+                read = store.all()
+                for (record in read) {
+                    val progress = Downloads.progress(this, record.id)
+                    built.add(record.name + "\n" + describe(record, progress))
+                }
+            } catch (e: Throwable) {
+                // A list that cannot be read is shown as it was rather than as an empty one.
+            }
+            runOnUiThread {
+                loading.set(false)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                records = read
+                lines.clear()
+                lines.addAll(built)
+                adapter.notifyDataSetChanged()
+                emptyView.visibility = if (read.isEmpty()) View.VISIBLE else View.GONE
+                listView.visibility = if (read.isEmpty()) View.GONE else View.VISIBLE
+            }
         }
-        listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, lines)
-        emptyView.text = getString(R.string.downloads_empty)
-        emptyView.visibility = if (records.isEmpty()) View.VISIBLE else View.GONE
-        listView.visibility = if (records.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        io.shutdown()
+        super.onDestroy()
     }
 
     private fun describe(record: DownloadRecord, progress: Downloads.Progress): String {
