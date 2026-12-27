@@ -38,7 +38,20 @@ class PlayerService : MediaSessionService() {
     private var session: MediaSession? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_PLAY) {
+        if (intent == null) {
+            // The system can restart a service it had made foreground with no intent at all.
+            // There is nothing to play, but a foreground service that shows no notification
+            // within a few seconds is killed with RemoteServiceException, so it shows one and
+            // then goes away.
+            try {
+                startForeground(NOTIFICATION_ID, startNotification(null))
+            } catch (e: Throwable) {
+                Log.e(TAG, "FOREGROUND restart failed " + e.javaClass.simpleName + ": " + e.message)
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent.action == ACTION_PLAY) {
             // The service is a foreground service from this moment, not from whenever the player
             // happens to start: that is what keeps the system from treating the app as idle the
             // second he leaves it. It is the same notification the media session will update.
